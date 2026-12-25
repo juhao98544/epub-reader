@@ -1,0 +1,1656 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>EPUB電子書閱讀器</title>
+<meta name="description" content="EPUB 電子書閱讀器：上傳 EPUB、簡體轉台灣繁體、一頁呈現點按翻頁，書庫與進度存在本機，可離線使用。">
+<meta name="theme-color" content="#16211d">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="EPUB閱讀器">
+<style>#pwaInstall{position:fixed;right:12px;bottom:92px;z-index:9999;display:none;align-items:center;gap:8px;background:#c0392b;color:#fff;border-radius:999px;padding:10px 14px;font-size:14px;box-shadow:0 4px 16px rgba(0,0,0,.35)}#pwaInstall button{color:#fff;font-size:14px;padding:0}#pwaInstall .x{opacity:.8;font-size:16px;line-height:1}</style>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;background:#16211d;color:#f7f1e3;-webkit-text-size-adjust:100%}
+button{font:inherit;cursor:pointer;border:none;background:none;color:inherit}
+button:disabled{opacity:.45;cursor:default}
+.hidden{display:none!important}
+.lib{min-height:100dvh;background:#16211d;color:#f7f1e3}
+.lib-inner{max-width:768px;margin:0 auto;padding:24px 16px calc(64px + env(safe-area-inset-bottom));padding-top:calc(24px + env(safe-area-inset-top))}
+.lib-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
+.lib-head h1{font-family:"Noto Serif TC","Songti TC","PMingLiU",serif;font-size:24px;line-height:1.3;margin:0;font-weight:600}
+.lib-count{margin:4px 0 0;font-size:14px;color:#93a398}
+.btn-accent{background:#c8402a;color:#fff7ea;border-radius:999px;padding:10px 20px;font-size:14px;font-weight:600;min-height:44px;flex-shrink:0}
+.card{background:#1b2923;border-radius:16px;padding:12px 16px}
+.convert-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:16px;cursor:pointer}
+.convert-row .t{font-size:14px;font-weight:600;display:block}
+.convert-row .d{font-size:12px;line-height:1.6;color:#93a398;display:block;margin-top:2px}
+.convert-row input{width:24px;height:24px;flex-shrink:0;accent-color:#c8402a}
+.dl-card{margin-top:12px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.dl-card .t{font-size:14px;font-weight:600;display:block}
+.dl-card .d{font-size:12px;line-height:1.6;color:#93a398;display:block;margin-top:2px}
+.msg{margin-top:16px;border-radius:12px;padding:12px 16px;font-size:14px;line-height:1.6}
+.msg-status{background:#1f2f28}
+.msg-ok{background:#1f2f28;color:#cfe3d2}
+.msg-error{background:#3d2019;color:#f3c4b5}
+.msg-warn{background:#2c2a1c;color:#e8dcb8}
+.empty{margin-top:40px;background:#1b2923;border-radius:24px;padding:40px 24px;text-align:center}
+.empty .glyph{width:56px;height:80px;margin:0 auto 20px;display:flex;align-items:center;justify-content:center;border-radius:2px 6px 6px 2px;background:#f7f1e3;color:#16211d;font-family:"Noto Serif TC","Songti TC",serif;font-size:24px;box-shadow:inset 4px 0 0 #c8402a}
+.empty h2{font-family:"Noto Serif TC","Songti TC",serif;font-size:18px;margin:0;font-weight:600}
+.empty p{max-width:448px;margin:12px auto 0;font-size:14px;line-height:1.7;color:#b9c4ba}
+.empty .btn-accent{margin-top:24px;padding:12px 24px}
+.section{margin-top:32px}
+.section h2{font-size:14px;font-weight:600;letter-spacing:.02em;color:#93a398;margin:0 0 12px}
+.continue-btn{display:flex;width:100%;align-items:center;gap:16px;border-radius:24px;padding:16px;text-align:left;background:#f7f1e3;color:#26221c}
+.continue-btn .title{display:block;font-family:"Noto Serif TC","Songti TC",serif;font-size:18px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.continue-btn .meta{display:block;margin-top:2px;font-size:14px;color:#8a7f6a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.continue-btn .bar{display:block;margin-top:12px;height:6px;border-radius:999px;background:#e3d9c2;overflow:hidden}
+.continue-btn .bar>span{display:block;height:100%;border-radius:999px;background:#c8402a}
+.continue-btn .pct{display:block;margin-top:6px;font-size:12px;color:#8a7f6a}
+.book-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px}
+.book-item{background:#1b2923;border-radius:16px;padding:12px}
+.book-row{display:flex;align-items:center;gap:12px}
+.book-open{display:flex;flex:1;min-width:0;align-items:center;gap:12px;text-align:left;padding:0}
+.book-open .title{display:block;font-family:"Noto Serif TC","Songti TC",serif;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.book-open .meta{display:block;margin-top:2px;font-size:12px;color:#93a398;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cover{flex-shrink:0;border-radius:2px 6px 6px 2px;object-fit:cover;display:block}
+.cover-lg{width:68px;height:96px}
+.cover-sm{width:44px;height:64px}
+.cover-fallback{display:flex;align-items:center;justify-content:center;overflow:hidden;padding:0 4px;text-align:center;font-size:10px;line-height:1.3;background:#ece3d0;color:#5c5340;font-family:"Noto Serif TC","Songti TC",serif;box-shadow:inset 3px 0 0 #c8402a}
+.btn-ghost{flex-shrink:0;border-radius:999px;padding:6px 12px;font-size:12px;background:#2a3d34;color:#b9c4ba;min-height:36px}
+.btn-danger{flex-shrink:0;border-radius:999px;padding:6px 12px;font-size:12px;font-weight:600;background:#c8402a;color:#fff7ea;min-height:36px}
+.lib-foot{margin-top:24px;text-align:center;font-size:12px;line-height:1.7;color:#71816f}
+.reader{position:relative;display:flex;flex-direction:column;height:100dvh;background:var(--rbg);color:var(--rtext);overflow:hidden}
+.r-header{flex-shrink:0;background:var(--rbar);padding-top:env(safe-area-inset-top)}
+.r-bar{max-width:768px;margin:0 auto;display:flex;align-items:center;gap:4px;padding:6px 8px}
+.r-title{flex:1;min-width:0;text-align:center;font-family:"Noto Serif TC","Songti TC","PMingLiU",serif;font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.r-btn{border-radius:999px;padding:8px 12px;font-size:14px;min-height:40px;color:var(--rtext)}
+.r-info{text-align:center;font-size:12px;color:var(--rdim);padding:0 16px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.r-progress{height:2px;background:rgba(128,128,128,.25)}
+.r-progress>div{height:100%;background:#c8402a}
+.r-settings{flex-shrink:0;background:var(--rbar);padding:16px}
+.r-settings .inner{max-width:768px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+.r-settings .row{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:14px}
+.r-settings .group{display:flex;gap:8px;align-items:center;flex-shrink:0}
+.r-settings .group button{border-radius:999px;padding:8px 16px;font-size:14px;min-height:40px;background:var(--rbg);color:var(--rtext)}
+.r-settings .val{width:40px;text-align:center;font-size:14px}
+.r-settings .note{font-size:12px;line-height:1.6;color:var(--rdim);display:block;margin-top:2px}
+.r-main{flex:1;min-height:0;overflow:hidden;position:relative}
+.r-frame{max-width:672px;height:100%;margin:0 auto;padding:24px 20px}
+.r-clip{height:100%;overflow:hidden}
+.r-article{height:100%;column-gap:0;column-fill:auto;overflow-wrap:break-word;transition:transform .28s ease}
+@media (prefers-reduced-motion:reduce){.r-article{transition:none}}
+.r-article h2.chapter-title{text-align:center;font-weight:600;margin:0 0 .8em;line-height:1.5}
+.reader-body p{margin:0 0 .9em;text-indent:2em;text-align:justify}
+.reader-body h1,.reader-body h2,.reader-body h3,.reader-body h4{margin:1.2em 0 .8em;font-weight:600;line-height:1.5;text-align:center;break-after:avoid}
+.reader-body img{display:block;max-width:100%;max-height:62dvh;height:auto;object-fit:contain;margin:1em auto;border-radius:4px;break-inside:avoid}
+.reader-body a{color:#c8402a;text-decoration:none}
+.reader-body blockquote{margin:1em .5em;padding-left:1em;border-left:3px solid rgba(128,128,128,.4);opacity:.9}
+.reader-body ul,.reader-body ol{margin:0 0 .9em;padding-left:1.6em}
+.reader-body hr{margin:1.6em auto;width:40%;border:none;border-top:1px solid rgba(128,128,128,.4)}
+.reader-body figure{margin:1em 0;break-inside:avoid}
+.reader-body table{max-width:100%;border-collapse:collapse;font-size:.9em}
+.reader-body td,.reader-body th{border:1px solid rgba(128,128,128,.35);padding:.3em .5em}
+.reader-body pre{white-space:pre-wrap;overflow-wrap:anywhere}
+.r-loading{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:14px;color:var(--rdim)}
+.r-footer{flex-shrink:0;background:var(--rbar);padding-bottom:env(safe-area-inset-bottom)}
+.r-footer .bar{max-width:768px;margin:0 auto;display:flex;align-items:center;gap:8px;padding:8px 12px}
+.r-footer .mid{flex:1;min-width:0;text-align:center}
+.r-footer .pages{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.r-footer .hint{font-size:11px;color:var(--rdim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#rPrev{background:var(--rbg);color:var(--rtext);border-radius:999px;padding:8px 16px;min-height:44px;font-size:14px;flex-shrink:0}
+#rNext{background:#c8402a;color:#fff7ea;font-weight:600;border-radius:999px;padding:8px 16px;min-height:44px;font-size:14px;flex-shrink:0}
+.r-notice{position:absolute;left:50%;top:80px;transform:translateX(-50%);z-index:30;background:var(--rbar);color:var(--rtext);border-radius:999px;padding:8px 16px;font-size:14px;box-shadow:0 8px 24px rgba(0,0,0,.25);white-space:nowrap}
+.drawer{position:fixed;inset:0;z-index:20;display:flex}
+.drawer-backdrop{flex:1;background:rgba(0,0,0,.45);padding:0}
+.drawer-panel{width:85%;max-width:384px;display:flex;flex-direction:column;background:var(--rbg);color:var(--rtext)}
+.drawer-head{flex-shrink:0;display:flex;align-items:center;gap:8px;padding:12px 16px;padding-top:calc(12px + env(safe-area-inset-top));background:var(--rbar)}
+.drawer-tab{border-radius:999px;padding:6px 16px;font-size:14px;font-weight:600;min-height:40px;background:var(--rbg);color:var(--rtext)}
+.drawer-tab.active{background:#c8402a;color:#fff7ea}
+.drawer-close{border-radius:999px;padding:6px 12px;font-size:14px;min-height:40px;background:var(--rbg);color:var(--rtext)}
+.drawer-list{flex:1;min-height:0;overflow-y:auto;padding:8px;padding-bottom:calc(8px + env(safe-area-inset-bottom))}
+.drawer-list .toc-item{display:block;width:100%;text-align:left;border-radius:8px;padding:10px 12px;font-size:14px;color:var(--rtext);min-height:44px}
+.drawer-list .toc-item.current{background:var(--rbar);color:#c8402a;font-weight:600}
+.drawer-empty{padding:24px 12px;font-size:14px;color:var(--rdim);line-height:1.7}
+.mark-row{display:flex;align-items:center;gap:8px}
+.mark-main{flex:1;min-width:0;text-align:left;border-radius:8px;padding:10px 12px;font-size:14px;color:var(--rtext);min-height:44px}
+.mark-main .label{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mark-main .sub{display:block;font-size:12px;color:var(--rdim)}
+.mark-del{flex-shrink:0;border-radius:999px;padding:6px 12px;font-size:12px;background:var(--rbar);color:var(--rtext);min-height:36px}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>window.__STANDALONE__={"pairs":"㑩儸㓥劏㔉劚㖊噚㖞喎㟆㠏㧑撝㧟擓㨫㩜㱩殰㱮殨㲿瀇㶉鸂㶶燶㶽煱㺍獱䁖瞜䅉稏䇲筴䌶䊷䌷紬䌸縳䌹絅䌺䋙䌼綐䌽綵䌾䋻䍀繿䍁繸䓕薳䗖螮䙓襬䜣訢䜧譅䜩讌䝙貙䞍䝼䞐賰䩄靦䯄騧䯅䯀䲝䱽䴓鳾䴔鵁䴕鴷䴖鶄䴗鶪䴘鷈䴙鷿万萬与與丑醜专專业業丛叢东東丝絲丢丟两兩严嚴丧喪个個丰豐临臨为為丽麗举舉么麼义義乌烏乐樂乔喬习習乡鄉书書买買乱亂争爭于於亏虧云雲亘亙亚亞产產亩畝亲親亵褻亸嚲亿億仅僅仆僕从從仑侖仓倉仪儀们們价價众眾优優会會伛傴伞傘伟偉传傳伣俔伤傷伥倀伦倫伧傖伪偽伫佇体體佣傭佥僉侠俠侣侶侥僥侦偵侧側侨僑侩儈侪儕侬儂俣俁俦儔俨儼俩倆俪儷俫倈俭儉债債倾傾偬傯偻僂偾僨偿償傥儻傧儐储儲傩儺儿兒兑兌兖兗党黨兰蘭关關兴興兹茲养養兽獸冁囅内內冈岡册冊写寫军軍农農冯馮冲衝决決况況冻凍净淨凄淒凉涼减減凑湊凛凜几幾凤鳳凫鳧凭憑凯凱击擊凿鑿刍芻刘劉则則刚剛创創删刪别別刬剗刭剄刹剎刽劊刿劌剀剴剂劑剐剮剑劍剥剝剧劇劝勸办辦务務劢勱动動励勵劲勁劳勞势勢勋勳勚勩匀勻匦匭匮匱区區医醫华華协協单單卖賣占佔卢盧卤鹵卧臥卫衛却卻厂廠厅廳历歷厉厲压壓厌厭厍厙厐龎厕廁厘釐厢廂厣厴厦廈厨廚厩廄厮廝县縣叁叄参參双雙发發变變叙敘叠疊叶葉号號叹嘆叽嘰后後吓嚇吕呂吗嗎吣唚吨噸听聽启啓吴吳呐吶呒嘸呓囈呕嘔呖嚦呗唄员員呙咼呛嗆呜嗚咏詠咙嚨咛嚀咝噝咤吒响響哑啞哒噠哓嘵哔嗶哕噦哗嘩哙噲哜嚌哝噥哟喲唛嘜唝嗊唠嘮唡啢唢嗩唤喚啧嘖啬嗇啭囀啮嚙啰囉啴嘽啸嘯喂餵喷噴喽嘍喾嚳嗫囁嗳噯嘘噓嘤嚶嘱囑噜嚕嚣囂团團园園囱囪围圍囵圇国國图圖圆圓圣聖圹壙场場坂阪坏壞块塊坚堅坛壇坜壢坝壩坞塢坟墳坠墜垄壟垅壠垆壚垒壘垦墾垩堊垫墊垭埡垱壋垲塏垴堖埘塒埙塤埚堝埯垵堑塹堕墮墙牆壮壯声聲壳殼壶壺壸壼处處备備复復够夠头頭夸誇夹夾夺奪奁奩奂奐奋奮奖獎奥奧妆妝妇婦妈媽妩嫵妪嫗妫媯姗姍姹奼娄婁娅婭娆嬈娇嬌娈孌娱娛娲媧娴嫻婳嫿婴嬰婵嬋婶嬸媪媼嫒嬡嫔嬪嫱嬙嬷嬤孙孫学學孪孿宁寧宝寶实實宠寵审審宪憲宫宮宽寬宾賓寝寢对對寻尋导導寿壽将將尔爾尘塵尝嘗尧堯尴尷尸屍尽盡层層屃屓屉屜届屆属屬屡屢屦屨屿嶼岁歲岂豈岖嶇岗崗岘峴岙嶴岚嵐岛島岭嶺岽崬岿巋峄嶧峡峽峣嶢峤嶠峥崢峦巒崂嶗崃崍崄嶮崭嶄嵘嶸嵚嶔嵝嶁巅巔巩鞏巯巰币幣帅帥师師帏幃帐帳帘簾帜幟带帶帧幀帮幫帱幬帻幘帼幗幂冪干乾并並广廣庄莊庆慶庐廬庑廡库庫应應庙廟庞龐废廢廪廩开開异異弃棄弑弒张張弥彌弪弳弯彎弹彈强強归歸当當录錄彦彥彷徬彻徹征徵径徑徕徠忆憶忏懺忧憂忾愾怀懷态態怂慫怃憮怄慪怅悵怆愴怜憐总總怼懟怿懌恋戀恒恆恳懇恶惡恸慟恹懨恺愷恻惻恼惱恽惲悦悅悫愨悬懸悭慳悮悞悯憫惊驚惧懼惨慘惩懲惫憊惬愜惭慚惮憚惯慣愠慍愤憤愦憒愿願慑懾懑懣懒懶懔懍戆戇戋戔戏戲戗戧战戰戬戩戯戱户戶扑撲执執扩擴扪捫扫掃扬揚扰擾抚撫抛拋抟摶抠摳抡掄抢搶护護报報担擔拟擬拢攏拣揀拥擁拦攔拧擰拨撥择擇挂掛挚摯挛攣挜掗挝撾挞撻挟挾挠撓挡擋挢撟挣掙挤擠挥揮挦撏挽輓捝挩捞撈损損捡撿换換捣搗据據掳擄掴摑掷擲掸撣掺摻掼摜揽攬揾搵揿撳搀攙搁擱搂摟搅攪携攜摄攝摅攄摆擺摇搖摈擯摊攤撄攖撑撐撵攆撷擷撸擼撺攛擞擻攒攢敌敵敛斂数數斋齋斓斕斗鬥斩斬断斷无無旧舊时時旷曠旸暘昙曇昵暱昼晝昽曨显顯晋晉晒曬晓曉晔曄晕暈晖暉暂暫暧曖术術朴樸机機杀殺杂雜权權杆桿杠槓条條来來杨楊杩榪杰傑极極构構枞樅枢樞枣棗枥櫪枧梘枨棖枪槍枫楓枭梟柜櫃柠檸柽檉栀梔栅柵标標栈棧栉櫛栊櫳栋棟栌櫨栎櫟栏欄树樹栖棲样樣栾欒桠椏桡橈桢楨档檔桤榿桥橋桦樺桧檜桨槳桩樁梦夢梼檮梾棶梿槤检檢棁梲棂櫺棱稜椁槨椟櫝椠槧椤欏椭橢楼樓榄欖榅榲榇櫬榈櫚榉櫸槚檟槛檻槟檳槠櫧横橫樯檣樱櫻橥櫫橱櫥橹櫓橼櫞檩檁欢歡欤歟欧歐歼殲殁歿殇殤残殘殒殞殓殮殚殫殡殯殴毆毁毀毂轂毕畢毙斃毡氈毵毿氇氌气氣氢氫氩氬氲氳汇匯汉漢汤湯汹洶沟溝没沒沣灃沤漚沥瀝沦淪沧滄沩溈沪滬泄洩泞濘泪淚泶澩泷瀧泸瀘泺濼泻瀉泼潑泽澤泾涇洁潔洒灑洼窪浃浹浅淺浆漿浇澆浈湞浊濁测測浍澮济濟浏瀏浐滻浑渾浒滸浓濃浔潯涂塗涌湧涛濤涝澇涞淶涟漣涠潿涡渦涣渙涤滌润潤涧澗涨漲涩澀淀澱渊淵渌淥渍漬渎瀆渐漸渑澠渔漁渖瀋渗滲温溫湾灣湿濕溃潰溅濺溆漵滗潷滚滾滞滯滟灧滠灄满滿滢瀅滤濾滥濫滦灤滨濱滩灘滪澦漓灕漤灠潆瀠潇瀟潋瀲潍濰潜潛潴瀦澜瀾濑瀨濒瀕灏灝灭滅灯燈灵靈灾災灿燦炀煬炉爐炖燉炜煒炝熗点點炼煉炽熾烁爍烂爛烃烴烛燭烟煙烦煩烧燒烨燁烩燴烫燙烬燼热熱焕煥焖燜焘燾煴熅爱愛爷爺牍牘牦氂牵牽牺犧犊犢状狀犷獷犸獁犹猶狈狽狝獮狞獰独獨狭狹狮獅狯獪狰猙狱獄狲猻猃獫猎獵猕獼猡玀猪豬猫貓猬蝟献獻獭獺玑璣玚瑒玛瑪玮瑋环環现現玱瑲玺璽珐琺珑瓏珰璫珲琿琏璉琐瑣琼瓊瑶瑤瑷璦璎瓔瓒瓚瓮甕瓯甌电電画畫畅暢畴疇疖癤疗療疟瘧疠癘疡瘍疬癧疭瘲疮瘡疯瘋疱皰疴痾痈癰痉痙痒癢痖瘂痨癆痪瘓痫癇瘅癉瘆瘮瘗瘞瘘瘻瘪癟瘫癱瘾癮瘿癭癞癩癣癬癫癲皑皚皱皺皲皸盏盞盐鹽监監盖蓋盗盜盘盤眍瞘眦眥眬矓着著睁睜睐睞睑瞼睾睪瞆瞶瞒瞞瞩矚矫矯矶磯矾礬矿礦砀碭码碼砖磚砗硨砚硯砜碸砺礪砻礱砾礫础礎硁硜硕碩硖硤硗磽硙磑确確硷礆碍礙碛磧碜磣碱鹼礴礡礼禮祃禡祎禕祢禰祯禎祷禱祸禍禀稟禄祿禅禪离離秃禿秆稈种種积積称稱秽穢秾穠稆穭税稅稣穌稳穩穑穡穷窮窃竊窍竅窎窵窑窯窜竄窝窩窥窺窦竇窭窶竖竪竞競笃篤笋筍笔筆笕筧笺箋笼籠笾籩筑築筚篳筛篩筜簹筝箏筹籌筼篔签簽简簡箓籙箦簀箧篋箨籜箩籮箪簞箫簫篑簣篓簍篮籃篱籬簖籪籁籟籴糴类類籼秈粜糶粝糲粤粵粪糞粮糧糁糝糇餱紧緊絷縶纟糹纠糾纡紆红紅纣紂纤纖纥紇约約级級纨紈纩纊纪紀纫紉纬緯纭紜纮紘纯純纰紕纱紗纲綱纳納纴紝纵縱纶綸纷紛纸紙纹紋纺紡纻紵纼紖纽紐纾紓线線绀紺绁紲绂紱练練组組绅紳细細织織终終绉縐绊絆绋紼绌絀绍紹绎繹经經绐紿绑綁绒絨结結绔絝绕繞绖絰绗絎绘繪给給绚絢绛絳络絡绝絕绞絞统統绠綆绡綃绢絹绣繡绤綌绥綏绦縧继繼绨綈绩績绪緒绫綾绬緓续續绮綺绯緋绰綽绱緔绲緄绳繩维維绵綿绶綬绷繃绸綢绹綯绺綹绻綣综綜绽綻绾綰绿綠缀綴缁緇缂緙缃緗缄緘缅緬缆纜缇緹缈緲缉緝缊縕缋繢缌緦缍綞缎緞缏緶缑緱缒縋缓緩缔締缕縷编編缗緡缘緣缙縉缚縛缛縟缜縝缝縫缞縗缟縞缠纏缡縭缢縊缣縑缤繽缥縹缦縵缧縲缨纓缩縮缪繆缫繅缬纈缭繚缮繕缯繒缰繮缱繾缲繰缳繯缴繳缵纘罂罌网網罗羅罚罰罢罷罴羆羁羈羟羥羡羨翘翹耢耮耧耬耸聳耻恥聂聶聋聾职職聍聹联聯聩聵聪聰肃肅肠腸肤膚肮骯肾腎肿腫胀脹胁脅胆膽胜勝胧朧胨腖胪臚胫脛胶膠脉脈脍膾脏髒脐臍脑腦脓膿脔臠脚腳脱脫脶腡脸臉腊臘腌醃腭齶腻膩腽膃腾騰膑臏膻羶臜臢舆輿舍捨舣艤舰艦舱艙舻艫艰艱艳艷艺藝节節芈羋芗薌芜蕪芦蘆苁蓯苇葦苈藶苋莧苌萇苍蒼苎苧苏蘇苧薴苹蘋范範茎莖茏蘢茑蔦茔塋茕煢茧繭荆荊荐薦荙薘荚莢荛蕘荜蓽荞蕎荟薈荠薺荡蕩荣榮荤葷荥滎荦犖荧熒荨蕁荩藎荪蓀荫蔭荬蕒荭葒荮葤药藥莅蒞莱萊莲蓮莳蒔莴萵莶薟获獲莸蕕莹瑩莺鶯莼蒓萝蘿萤螢营營萦縈萧蕭萨薩葱蔥蒇蕆蒉蕢蒋蔣蒌蔞蓝藍蓟薊蓠蘺蓣蕷蓥鎣蓦驀蔂虆蔷薔蔹蘞蔺藺蔼藹蕰薀蕲蘄蕴蘊薮藪藓蘚蘖櫱虏虜虑慮虚虛虫蟲虬虯虮蟣虱蝨虽雖虾蝦虿蠆蚀蝕蚁蟻蚂螞蚕蠶蚝蠔蚬蜆蛊蠱蛎蠣蛏蟶蛮蠻蛰蟄蛱蛺蛲蟯蛳螄蛴蠐蜕蛻蜗蝸蜡蠟蝇蠅蝈蟈蝉蟬蝎蠍蝼螻蝾蠑螀螿螨蟎蟏蠨衅釁衔銜补補衬襯衮袞袄襖袅裊袆褘袜襪袭襲袯襏装裝裆襠裈褌裢褳裣襝裤褲裥襇褛褸褴襤见見观觀觃覎规規觅覓视視觇覘览覽觉覺觊覬觋覡觌覿觍覥觎覦觏覯觐覲觑覷觞觴触觸觯觶訚誾誉譽誊謄讠訁计計订訂讣訃认認讥譏讦訐讧訌讨討让讓讪訕讫訖讬託训訓议議讯訊记記讱訒讲講讳諱讴謳讵詎讶訝讷訥许許讹訛论論讻訩讼訟讽諷设設访訪诀訣证證诂詁诃訶评評诅詛识識诇詗诈詐诉訴诊診诋詆诌謅词詞诎詘诏詔诐詖译譯诒詒诓誆诔誄试試诖詿诗詩诘詰诙詼诚誠诛誅诜詵话話诞誕诟詬诠詮诡詭询詢诣詣诤諍该該详詳诧詫诨諢诩詡诪譸诫誡诬誣语語诮誚误誤诰誥诱誘诲誨诳誑说說诵誦诶誒请請诸諸诹諏诺諾读讀诼諑诽誹课課诿諉谀諛谁誰谂諗调調谄諂谅諒谆諄谇誶谈談谊誼谋謀谌諶谍諜谎謊谏諫谐諧谑謔谒謁谓謂谔諤谕諭谖諼谗讒谘諮谙諳谚諺谛諦谜謎谝諞谞諝谟謨谠讜谡謖谢謝谣謠谤謗谥謚谦謙谧謐谨謹谩謾谪謫谫謭谬謬谭譚谮譖谯譙谰讕谱譜谲譎谳讞谴譴谵譫谶讖豮豶贝貝贞貞负負贠貟贡貢财財责責贤賢败敗账賬货貨质質贩販贪貪贫貧贬貶购購贮貯贯貫贰貳贱賤贲賁贳貰贴貼贵貴贶貺贷貸贸貿费費贺賀贻貽贼賊贽贄贾賈贿賄赀貲赁賃赂賂赃贓资資赅賅赆贐赇賕赈賑赉賚赊賒赋賦赌賭赍賫赎贖赏賞赐賜赑贔赒賙赓賡赔賠赕賧赖賴赗賵赘贅赙賻赚賺赛賽赜賾赝贋赞贊赟贇赠贈赡贍赢贏赣贛赪赬赵趙赶趕趋趨趱趲趸躉跃躍跄蹌跞躒践踐跶躂跷蹺跸蹕跹躚跻躋踊踴踌躊踪蹤踬躓踯躑蹑躡蹒蹣蹰躕蹿躥躏躪躜躦躯軀车車轧軋轨軌轩軒轪軑轫軔转轉轭軛轮輪软軟轰轟轱軲轲軻轳轤轴軸轵軹轶軼轷軤轸軫轹轢轺軺轻輕轼軾载載轾輊轿轎辀輈辁輇辂輅较較辄輒辅輔辆輛辇輦辈輩辉輝辊輥辋輞辌輬辍輟辎輜辏輳辐輻辑輯辒轀输輸辔轡辕轅辖轄辗輾辘轆辙轍辚轔辞辭辩辯辫辮边邊辽遼达達迁遷过過迈邁运運还還这這进進远遠违違连連迟遲迩邇迳逕迹跡适適选選逊遜递遞逦邐逻邏遗遺遥遙邓鄧邝鄺邬鄔邮郵邹鄒邺鄴邻鄰郏郟郐鄶郑鄭郓鄆郦酈郧鄖郸鄲酂酇酝醖酦醱酱醬酽釅酾釃酿釀采採释釋鉴鑒銮鑾錾鏨钅釒钆釓钇釔针針钉釘钊釗钋釙钌釕钍釷钎釺钏釧钐釤钑鈒钒釩钓釣钔鍆钕釹钖鍚钗釵钘鈃钙鈣钚鈈钛鈦钜鉅钝鈍钞鈔钟鐘钠鈉钡鋇钢鋼钣鈑钤鈐钥鑰钦欽钧鈞钨鎢钩鈎钪鈧钫鈁钬鈥钭鈄钮鈕钯鈀钰鈺钱錢钲鉦钳鉗钴鈷钵鉢钶鈳钷鉕钸鈽钹鈸钺鉞钻鑽钼鉬钽鉭钾鉀钿鈿铀鈾铁鐵铂鉑铃鈴铄鑠铅鉛铆鉚铇鉋铈鈰铉鉉铊鉈铋鉍铌鈮铍鈹铎鐸铏鉶铐銬铑銠铒鉺铓鋩铔錏铕銪铖鋮铗鋏铘鋣铙鐃铚銍铛鐺铜銅铝鋁铞銱铟銦铠鎧铡鍘铢銖铣銑铤鋌铥銩铦銛铧鏵铨銓铩鎩铪鉿铫銚铬鉻铭銘铮錚铯銫铰鉸铱銥铲鏟铳銃铴鐋铵銨银銀铷銣铸鑄铹鐒铺鋪铻鋙铼錸铽鋱链鏈铿鏗销銷锁鎖锂鋰锃鋥锄鋤锅鍋锆鋯锇鋨锈鏽锉銼锊鋝锋鋒锌鋅锍鋶锎鐦锏鐧锐銳锑銻锒鋃锓鋟锔鋦锕錒锖錆锗鍺锘鍩错錯锚錨锛錛锜錡锝鍀锞錁锟錕锠錩锡錫锢錮锣鑼锤錘锥錐锦錦锧鑕锨鍁锩錈锪鍃锫錇锬錟锭錠键鍵锯鋸锰錳锱錙锲鍥锳鍈锴鍇锵鏘锶鍶锷鍔锸鍤锹鍬锺鍾锻鍛锼鎪锽鍠锾鍰锿鎄镀鍍镁鎂镂鏤镃鎡镄鐨镅鎇镆鏌镇鎮镈鎛镉鎘镊鑷镋鎲镌鐫镍鎳镎鎿镏鎦镐鎬镑鎊镒鎰镓鎵镔鑌镕鎔镖鏢镗鏜镘鏝镙鏍镚鏰镛鏞镜鏡镝鏑镞鏃镟鏇镠鏐镡鐔镢鐝镣鐐镤鏷镥鑥镦鐓镧鑭镨鐠镩鑹镪鏹镫鐙镬鑊镭鐳镮鐶镯鐲镰鐮镱鐿镲鑔镳鑣镴鑞镵鑱镶鑲长長门門闩閂闪閃闫閆闬閈闭閉问問闯闖闰閏闱闈闲閒闳閎间間闵閔闶閌闷悶闸閘闹鬧闺閨闻聞闼闥闽閩闾閭闿闓阀閥阁閣阂閡阃閫阄鬮阅閱阆閬阇闍阈閾阉閹阊閶阋鬩阌閿阍閽阎閻阏閼阐闡阑闌阒闃阓闠阔闊阕闋阖闔阗闐阘闒阙闕阚闞阛闤队隊阳陽阴陰阵陣阶階际際陆陸陇隴陈陳陉陘陕陝陧隉陨隕险險随隨隐隱隶隸隽雋难難雏雛雠讎雳靂雾霧霁霽霡霢霭靄靓靚静靜靥靨鞑韃鞒鞽鞯韉韦韋韧韌韨韍韩韓韪韙韫韞韬韜韵韻页頁顶頂顷頃顸頇项項顺順须須顼頊顽頑顾顧顿頓颀頎颁頒颂頌颃頏预預颅顱领領颇頗颈頸颉頡颊頰颋頲颌頜颍潁颎熲颏頦颐頤频頻颒頮颓頹颔頷颕頴颖穎颗顆题題颙顒颚顎颛顓颜顏额額颞顳颟顢颠顛颡顙颢顥颤顫颥顬颦顰颧顴风風飏颺飐颭飑颮飒颯飓颶飔颸飕颼飖颻飗飀飘飄飙飆飚飈飞飛飨饗餍饜饣飠饤飣饥飢饦飥饧餳饨飩饩餼饪飪饫飫饬飭饭飯饮飲饯餞饰飾饱飽饲飼饳飿饴飴饵餌饶饒饷餉饸餄饹餎饺餃饻餏饼餅饽餑饾餖饿餓馀餘馁餒馂餕馃餜馄餛馅餡馆館馇餷馈饋馉餶馊餿馋饞馌饁馍饃馎餺馏餾馐饈馑饉馒饅馓饊馔饌馕饢马馬驭馭驮馱驯馴驰馳驱驅驲馹驳駁驴驢驵駔驶駛驷駟驸駙驹駒驺騶驻駐驼駝驽駑驾駕驿驛骀駘骁驍骂罵骃駰骄驕骅驊骆駱骇駭骈駢骉驫骊驪骋騁验驗骍騂骎駸骏駿骐騏骑騎骒騍骓騅骔騌骕驌骖驂骗騙骘騭骙騤骚騷骛騖骜驁骝騮骞騫骟騸骠驃骡騾骢驄骣驏骤驟骥驥骦驦骧驤髅髏髋髖髌髕鬓鬢魇魘魉魎鱼魚鱽魛鱾魢鱿魷鲀魨鲁魯鲂魴鲃䰾鲄魺鲅鮁鲆鮃鲇鮎鲈鱸鲉鮋鲊鮓鲋鮒鲌鮊鲍鮑鲎鱟鲏鮍鲐鮐鲑鮭鲒鮚鲓鮳鲔鮪鲕鮞鲖鮦鲗鰂鲘鮜鲙鱠鲚鱭鲛鮫鲜鮮鲝鮺鲞鮝鲟鱘鲠鯁鲡鱺鲢鰱鲣鰹鲤鯉鲥鰣鲦鰷鲧鯀鲨鯊鲩鯇鲪鮶鲫鯽鲬鯒鲭鯖鲮鯪鲯鯕鲰鯫鲱鯡鲲鯤鲳鯧鲴鯝鲵鯢鲶鯰鲷鯛鲸鯨鲹鰺鲺鯴鲻鯔鲼鱝鲽鰈鲾鰏鲿鱨鳀鯷鳁鰮鳂鰃鳃鰓鳄鰐鳅鰍鳆鰒鳇鰉鳈鰁鳉鱂鳊鯿鳋鰠鳌鰲鳍鰭鳎鰨鳏鰥鳐鰩鳑鰟鳒鰜鳓鰳鳔鰾鳕鱈鳖鱉鳗鰻鳘鰵鳙鱅鳚䲁鳛鰼鳜鱖鳝鱔鳞鱗鳟鱒鳠鱯鳡鱤鳢鱧鳣鱣鸟鳥鸠鳩鸡雞鸢鳶鸣鳴鸤鳲鸥鷗鸦鴉鸧鶬鸨鴇鸩鴆鸪鴣鸫鶇鸬鸕鸭鴨鸮鴞鸯鴦鸰鴒鸱鴟鸲鴝鸳鴛鸴鷽鸵鴕鸶鷥鸷鷙鸸鴯鸹鴰鸺鵂鸻鴴鸼鵃鸽鴿鸾鸞鸿鴻鹀鵐鹁鵓鹂鸝鹃鵑鹄鵠鹅鵝鹆鵒鹇鷳鹈鵜鹉鵡鹊鵲鹋鶓鹌鵪鹍鵾鹎鵯鹏鵬鹐鵮鹑鶉鹒鶊鹓鵷鹔鷫鹕鶘鹖鶡鹗鶚鹘鶻鹙鶖鹚鷀鹛鶥鹜鶩鹝鷊鹞鷂鹟鶲鹠鶹鹡鶺鹢鷁鹣鶼鹤鶴鹥鷖鹦鸚鹧鷓鹨鷚鹩鷯鹪鷦鹫鷲鹬鷸鹭鷺鹯鸇鹰鷹鹱鸌鹲鸏鹳鸛鹴鸘鹾鹺麦麥麸麩黄黃黉黌黡黶黩黷黪黲黾黽鼋黿鼍鼉鼗鞀鼹鼴齐齊齑齏齿齒龀齔龁齕龂齗龃齟龄齡龅齙龆齠龇齜龈齦龉齬龊齪龋齲龌齷龙龍龚龔龛龕龟龜","phrases":{"软件":"軟體","硬件":"硬體","网络":"網路","互联网":"網際網路","视频":"影片","音频":"音訊","屏幕":"螢幕","鼠标":"滑鼠","硬盘":"硬碟","内存":"記憶體","移动硬盘":"行動硬碟","U盘":"隨身碟","打印机":"印表機","打印":"列印","复印":"影印","智能手机":"智慧型手機","短信":"簡訊","信息":"資訊","数据":"資料","数据库":"資料庫","程序员":"程式設計師","编程":"程式設計","程序":"程式","代码":"程式碼","源码":"原始碼","服务器":"伺服器","客户端":"用戶端","浏览器":"瀏覽器","网站":"網站","网页":"網頁","链接":"連結","登录":"登入","注册":"註冊","账号":"帳號","用户":"使用者","默认":"預設","设置":"設定","文件":"檔案","文件夹":"資料夾","菜单":"選單","选项":"選項","点击":"點選","双击":"點兩下","刷新":"重新整理","搜索":"搜尋","保存":"儲存","粘贴":"貼上","剪切":"剪下","撤销":"復原","退出":"離開","新建":"新增","编辑":"編輯","查看":"檢視","帮助":"說明","关于":"關於","升级":"升級","安装":"安裝","卸载":"移除","运行":"執行","启动":"啟動","重启":"重新啟動","充电器":"充電器","数据线":"傳輸線","音箱":"喇叭","摄像头":"攝影機","摄像机":"攝影機","照相机":"照相機","点赞":"按讚","评论":"留言","关注":"追蹤","博主":"部落客","博客":"部落格","外卖":"外送","打车":"叫車","出租车":"計程車","地铁":"捷運","公交车":"公車","公交":"公車","站台":"月台","摩托车":"機車","自行车":"腳踏車","面包车":"廂型車","刹车":"煞車","后备箱":"後車廂","红绿灯":"紅綠燈","斑马线":"斑馬線","立交桥":"交流道","服务区":"休息站","土豆":"馬鈴薯","西红柿":"番茄","方便面":"泡麵","酸奶":"優格","奶酪":"起司","冰激凌":"冰淇淋","冰棍":"冰棒","薯片":"洋芋片","披萨":"披薩","意大利面":"義大利麵","卫生间":"廁所","药店":"藥局","幼儿园":"幼稚園","研究生":"研究所","老板":"老闆","服务员":"服務生","售货员":"店員","保安":"警衛","保洁":"清潔人員","清洁工":"清潔工","护士":"護理師","消防员":"消防員","项目":"專案","计划":"計畫","合同":"合約","身份证":"身分證","乒乓球":"桌球","工资":"薪水","质量":"品質","水平面":"水平面","水平":"水準","便利店":"便利商店","小卖部":"雜貨店","酒店":"飯店","宾馆":"旅館","青旅":"青年旅館","台球":"撞球","台风":"颱風","台湾":"臺灣","台北":"臺北","台中":"臺中","台南":"臺南","台东":"臺東","台灯":"檯燈","台面":"檯面","头发":"頭髮","理发":"理髮","发型":"髮型","发丝":"髮絲","白发":"白髮","黑发":"黑髮","长发":"長髮","短发":"短髮","卷发":"捲髮","发髻":"髮髻","鬓发":"鬢髮","毛发":"毛髮","发际":"髮際","须发":"鬚髮","发量":"髮量","发质":"髮質","发色":"髮色","发根":"髮根","发梢":"髮梢","发尾":"髮尾","发辫":"髮辮","发簪":"髮簪","发钗":"髮釵","发冠":"髮冠","发带":"髮帶","发绳":"髮繩","发夹":"髮夾","发卡":"髮卡","发箍":"髮箍","结发":"結髮","束发":"束髮","披发":"披髮","散发":"散髮","银发":"銀髮","金发":"金髮","红发":"紅髮","棕发":"棕髮","灰发":"灰髮","青丝":"青絲","干活":"幹活","干掉":"幹掉","干架":"幹架","干什么":"幹什麼","干嘛":"幹嘛","干部":"幹部","干事":"幹事","骨干":"骨幹","主干":"主幹","树干":"樹幹","躯干":"軀幹","干警":"幹警","干员":"幹員","干将":"幹將","干练":"幹練","干预":"干預","干涉":"干涉","干政":"干政","干系":"干係","栏杆":"欄杆","旗杆":"旗杆","桅杆":"桅杆","钓杆":"釣竿","鱼杆":"魚竿","里面":"裡面","里头":"裡頭","里边":"裡邊","这里":"這裡","那里":"那裡","哪里":"哪裡","心里":"心裡","手里":"手裡","眼里":"眼裡","嘴里":"嘴裡","家里":"家裡","夜里":"夜裡","梦里":"夢裡","怀里":"懷裡","暗地里":"暗地裡","背地里":"背地裡","骨子里":"骨子裡","话里":"話裡","字里行间":"字裡行間","云里雾里":"雲裡霧裡","里应外合":"裡應外合","里里外外":"裡裡外外","里外":"裡外","屋里":"屋裡","房里":"房裡","楼里":"樓裡","城里":"城裡","村里":"村裡","山里":"山裡","水里":"水裡","河里":"河裡","海里":"海裡","店里":"店裡","宫里":"宮裡","府里":"府裡","洞里":"洞裡","林里":"林裡","院里":"院裡","寺里":"寺裡","庙里":"廟裡","袖里":"袖裡","袋里":"袋裡","包里":"包裡","箱里":"箱裡","柜里":"櫃裡","盒里":"盒裡","碗里":"碗裡","杯里":"杯裡","锅里":"鍋裡","壶里":"壺裡","瓶里":"瓶裡","罐里":"罐裡","桶里":"桶裡","盆里":"盆裡","皇后":"皇后","太后":"太后","王后":"王后","后妃":"后妃","影后":"影后","歌后":"歌后","舞后":"舞后","视后":"視后","后土":"后土","后稷":"后稷","后羿":"后羿","关系":"關係","联系":"聯繫","系统":"系統","系列":"系列","系鞋带":"繫鞋帶","系上":"繫上","系好":"繫好","系着":"繫著","系领带":"繫領帶","系安全带":"繫安全帶","系绳子":"繫繩子","系扣子":"繫釦子","系围裙":"繫圍裙","系腰带":"繫腰帶","系围巾":"繫圍巾","系披风":"繫披風","系斗篷":"繫斗篷","系丝巾":"繫絲巾","维系":"維繫","系于":"繫於","面条":"麵條","面包":"麵包","面粉":"麵粉","面食":"麵食","拉面":"拉麵","泡面":"泡麵","牛肉面":"牛肉麵","阳春面":"陽春麵","挂面":"掛麵","面饼":"麵餅","面皮":"麵皮","面糊":"麵糊","面团":"麵糰","面筋":"麵筋","面汤":"麵湯","面馆":"麵館","和面":"和麵","揉面":"揉麵","擀面":"擀麵","煮面":"煮麵","炒面":"炒麵","拌面":"拌麵","凉面":"涼麵","汤面":"湯麵","细面":"細麵","粗面":"粗麵","宽面":"寬麵","面条儿":"麵條兒","钟表":"鐘錶","手表":"手錶","怀表":"懷錶","一只":"一隻","两只":"兩隻","三只":"三隻","四只":"四隻","五只":"五隻","六只":"六隻","七只":"七隻","八只":"八隻","九只":"九隻","十只":"十隻","百只":"百隻","千只":"千隻","万只":"萬隻","几只":"幾隻","这只":"這隻","那只":"那隻","每只":"每隻","单只":"單隻","整只":"整隻","半只":"半隻","船只":"船隻","准时":"準時","准确":"準確","标准":"標準","瞄准":"瞄準","认准":"認準","说准":"說準","看准":"看準","找准":"找準","拿准":"拿準","摸准":"摸準","猜准":"猜準","算准":"算準","对准":"對準","校准":"校準","准星":"準星","准绳":"準繩","批准":"批准","准许":"准許","不准":"不准","复习":"複習","复杂":"複雜","重复":"重複","复写":"複寫","复查":"複查","复核":"複核","复审":"複審","复议":"複議","复赛":"複賽","复试":"複試","答复":"答覆","回复":"回覆","复函":"覆函","覆盖":"覆蓋","颠覆":"顛覆","反复":"反覆","复辙":"覆轍","余下":"餘下","多余":"多餘","其余":"其餘","剩余":"剩餘","业余":"業餘","余生":"餘生","余地":"餘地","余光":"餘光","余波":"餘波","余晖":"餘暉","余烬":"餘燼","余悸":"餘悸","余音":"餘音","余味":"餘味","余款":"餘款","余钱":"餘錢","余粮":"餘糧","余孽":"餘孽","余党":"餘黨","余部":"餘部","余众":"餘眾","余年":"餘年","余寒":"餘寒","余热":"餘熱","余香":"餘香","余情":"餘情","余怒":"餘怒","余威":"餘威","余勇":"餘勇","余力":"餘力","余暇":"餘暇","余闲":"餘閒","余兴":"餘興","余欢":"餘歡","余悲":"餘悲","余痛":"餘痛","余恨":"餘恨","余梦":"餘夢","余愿":"餘願","余念":"餘念","斗篷":"斗篷","斗笠":"斗笠","熨斗":"熨斗","烟斗":"菸斗","漏斗":"漏斗","斗室":"斗室","星斗":"星斗","北斗":"北斗","南斗":"南斗","斗柄":"斗柄","斗量":"斗量","斗米":"斗米","斗酒":"斗酒","生姜":"生薑","姜汤":"薑湯","姜茶":"薑茶","老姜":"老薑","姜片":"薑片","姜丝":"薑絲","姜末":"薑末","姜黄":"薑黃","姜汁":"薑汁","姜粉":"薑粉","姜糖":"薑糖","姜饼":"薑餅","姜酒":"薑酒","姜醋":"薑醋","姜葱":"薑蔥","姜蒜":"薑蒜","姜子牙":"姜子牙","姜太公":"姜太公","郁闷":"鬱悶","忧郁":"憂鬱","抑郁":"抑鬱","郁郁葱葱":"鬱鬱蔥蔥","浓郁":"濃鬱","馥郁":"馥鬱","郁金香":"鬱金香","郁郁寡欢":"鬱鬱寡歡","心脏":"心臟","内脏":"內臟","五脏":"五臟","肝脏":"肝臟","肾脏":"腎臟","脾脏":"脾臟","肺脏":"肺臟","脏器":"臟器","脏腑":"臟腑","坛子":"罈子","酒坛":"酒罈","醋坛":"醋罈","酱坛":"醬罈","油坛":"油罈","骨灰坛":"骨灰罈","宿舍":"宿舍","农舍":"農舍","房舍":"房舍","屋舍":"屋舍","宅舍":"宅舍","校舍":"校舍","茅舍":"茅舍","庐舍":"廬舍","占卜":"占卜","占星":"占星","占卦":"占卦","占梦":"占夢","神采":"神采","风采":"風采","采邑":"采邑","范仲淹":"范仲淹","范蠡":"范蠡","范增":"范增","放松":"放鬆","轻松":"輕鬆","松懈":"鬆懈","松绑":"鬆綁","松口":"鬆口","松手":"鬆手","松开":"鬆開","松动":"鬆動","松软":"鬆軟","松脆":"鬆脆","松散":"鬆散","松弛":"鬆弛","松紧":"鬆緊","松气":"鬆氣","松劲":"鬆勁","凶手":"兇手","凶器":"兇器","凶恶":"兇惡","凶狠":"兇狠","凶残":"兇殘","凶暴":"兇暴","凶猛":"兇猛","凶悍":"兇悍","凶狂":"兇狂","凶险":"兇險","云云":"云云","人云亦云":"人云亦云","子曰诗云":"子曰詩云","诗云":"詩云","弥漫":"瀰漫","前仆后继":"前仆後繼","仆倒":"仆倒","勉强":"勉強","强迫":"強迫","纤夫":"縴夫","签诗":"籤詩","咽下":"嚥下","咽气":"嚥氣","咽唾沫":"嚥唾沫","托付":"託付","委托":"委託","托运":"託運","托梦":"託夢","托人":"託人","扎实":"紮實","扎根":"紮根","扎营":"紮營","扎寨":"紮寨","扎辫子":"紮辮子","扎头发":"紮頭髮","扎马尾":"紮馬尾","蜡梅":"臘梅","蜡月":"臘月","饥荒":"饑荒","饥饿":"飢餓","涂山":"涂山","万俟":"万俟","咸丰":"咸豐","于谦":"于謙","冲凉":"沖涼","冲茶":"沖茶","冲咖啡":"沖咖啡","冲泡":"沖泡","冲淡":"沖淡","冲洗":"沖洗","冲刷":"沖刷","冲走":"沖走","冲掉":"沖掉","冲散":"沖散","冲垮":"沖垮","冲毁":"沖毀","刮风":"颳風","刮胡子":"刮鬍子","胡子":"鬍子","胡须":"鬍鬚","胡同":"胡同","胡闹":"胡鬧","胡说":"胡說","胡来":"胡來","胡乱":"胡亂","胡思乱想":"胡思亂想","胡言乱语":"胡言亂語","胡作非为":"胡作非為","胡搅蛮缠":"胡攪蠻纏","胡拼乱凑":"胡拼亂湊","胡吃海喝":"胡吃海喝","沈阳":"瀋陽","合并":"合併","并吞":"併吞","吞并":"吞併","兼并":"兼併","柜台":"櫃檯","谷子":"穀子","五谷":"五穀","谷物":"穀物","谷类":"穀類","谷仓":"穀倉","雇佣":"僱傭","雇员":"僱員","雇主":"僱主","雇用":"僱用","雇工":"僱工","划拨":"劃撥","划分":"劃分","划定":"劃定","划清":"劃清","划开":"劃開","划破":"劃破","划伤":"劃傷","划痕":"劃痕","划线":"劃線","划掉":"劃掉","伙计":"夥計","伙伴":"夥伴","奸细":"姦細","奸臣":"姦臣","奸诈":"姦詐","借口":"藉口","借故":"藉故","借机":"藉機","犯困":"犯睏","霉菌":"黴菌","发霉":"發黴","霉运":"黴運","污蔑":"污衊","开辟":"開闢","辟谣":"闢謠","秋千":"鞦韆","酒曲":"酒麴","曲霉":"麴黴","搜集":"蒐集","搜罗":"蒐羅","苏醒":"甦醒","粘性":"黏性","粘液":"黏液","粘土":"黏土","账本":"帳本","账目":"帳目","账单":"帳單","干得":"幹得","干着":"幹著","干过":"幹過","干完":"幹完","干好":"幹好","干成":"幹成","子里":"子裡","舍里":"舍裡","馆里":"館裡","站里":"站裡","场里":"場裡","园里":"園裡","阁里":"閣裡","厅里":"廳裡","室里":"室裡","仓里":"倉裡","库里":"庫裡","牢里":"牢裡","狱里":"獄裡","营里":"營裡","帐里":"帳裡","幕里":"幕裡","帘里":"簾裡","被里":"被裡","坛子里":"罈子裡","宿舍里":"宿舍裡","胡吃海塞":"胡吃海塞","胡吃海饮":"胡吃海飲"},"settings":{"fontSize":19,"lineHeight":1.9,"theme":"eye","font":"serif","hideParaNumbers":true},"convert":true};</script>
+<script>(function standaloneMain() {
+  const DATA = window.__STANDALONE__, THEMES = {
+    day: { bg: "#faf6ec", text: "#26221c", dim: "#8a7f6a", bar: "#f1e9d8" },
+    eye: { bg: "#e9dfc6", text: "#3a3423", dim: "#8a7d5c", bar: "#ddd0ae" },
+    night: { bg: "#14161a", text: "#c8c2b4", dim: "#7d7a70", bar: "#1e2126" }
+  }, FONTS = {
+    serif: '"Noto Serif TC","Songti TC","PMingLiU","SimSun",serif',
+    sans: '"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif',
+    kai: '"DFKai-SB","KaiTi","Noto Serif TC","Songti TC",serif'
+  }, root = document.getElementById("app");
+  let view = "library", reader = null;
+  function esc(s) {
+    return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+  function byId(id) {
+    return document.getElementById(id);
+  }
+  function clamp(n, min, max) {
+    return Math.min(max, Math.max(min, n));
+  }
+  function newId() {
+    return Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+  }
+  function sanitizeSettings(raw) {
+    const d = DATA.settings, src = raw ?? {};
+    return {
+      fontSize: clamp(Math.round(src.fontSize ?? d.fontSize ?? 19), 14, 30),
+      lineHeight: clamp(src.lineHeight ?? d.lineHeight ?? 1.9, 1.4, 2.4),
+      theme: src.theme === "eye" || src.theme === "night" ? src.theme : "day",
+      font: src.font === "sans" || src.font === "kai" ? src.font : "serif",
+      hideParaNumbers: src.hideParaNumbers !== !1
+    };
+  }
+  let settingsFromLocal = !1, convertFromLocal = !1, settings = sanitizeSettings(DATA.settings), convertOn = DATA.convert !== !1;
+  try {
+    const rawSettings = localStorage.getItem("epub-standalone-settings");
+    if (rawSettings) {
+      settings = sanitizeSettings(JSON.parse(rawSettings));
+      settingsFromLocal = !0;
+    }
+    const rawConvert = localStorage.getItem("epub-standalone-convert");
+    if (rawConvert !== null) {
+      convertOn = rawConvert !== "off";
+      convertFromLocal = !0;
+    }
+  } catch {}
+  function persistSettings() {
+    try {
+      localStorage.setItem("epub-standalone-settings", JSON.stringify(settings));
+    } catch {}
+    setMeta("settings", JSON.stringify(settings));
+  }
+  function persistConvert() {
+    try {
+      localStorage.setItem("epub-standalone-convert", convertOn ? "on" : "off");
+    } catch {}
+    setMeta("convert", convertOn ? "on" : "off");
+  }
+  let db = null, storageReady = null, storageOk = !0;
+  const memBooks = new Map, memChapters = new Map, memMeta = new Map;
+  function openStorage() {
+    if (!storageReady)
+      storageReady = new Promise((resolve) => {
+        try {
+          if (typeof indexedDB > "u") {
+            resolve(!1);
+            return;
+          }
+          const req = indexedDB.open("epub-standalone-reader", 1);
+          req.onupgradeneeded = () => {
+            const d = req.result;
+            if (!d.objectStoreNames.contains("books"))
+              d.createObjectStore("books", { keyPath: "id" });
+            if (!d.objectStoreNames.contains("chapters"))
+              d.createObjectStore("chapters", { keyPath: ["bookId", "idx"] }).createIndex("byBook", "bookId", { unique: !1 });
+            if (!d.objectStoreNames.contains("meta"))
+              d.createObjectStore("meta", { keyPath: "key" });
+          };
+          req.onsuccess = () => {
+            db = req.result;
+            resolve(!0);
+          };
+          req.onerror = () => resolve(!1);
+          req.onblocked = () => resolve(!1);
+        } catch {
+          resolve(!1);
+        }
+      });
+    return storageReady;
+  }
+  function idbTx(storeName, mode, run) {
+    return new Promise((resolve, reject) => {
+      if (!db) {
+        reject(Error("\u672C\u6A5F\u5132\u5B58\u4E0D\u53EF\u7528"));
+        return;
+      }
+      const transaction = db.transaction(storeName, mode), store = transaction.objectStore(storeName);
+      let request;
+      try {
+        request = run(store);
+      } catch (e) {
+        reject(e instanceof Error ? e : Error(String(e)));
+        return;
+      }
+      transaction.oncomplete = () => resolve(request ? request.result : void 0);
+      transaction.onerror = () => reject(transaction.error ?? Error("\u5132\u5B58\u5931\u6557"));
+      transaction.onabort = () => reject(transaction.error ?? Error("\u5132\u5B58\u4E2D\u6B62"));
+    });
+  }
+  async function loadBooks() {
+    let rows;
+    if (db)
+      rows = await idbTx("books", "readonly", (s) => s.getAll()) ?? [];
+    else
+      rows = [...memBooks.values()];
+    return rows.sort((a, b) => {
+      const la = a.lastReadAt ?? 0;
+      return (b.lastReadAt ?? 0) - la || b.createdAt - a.createdAt;
+    });
+  }
+  async function putBook(book) {
+    if (db)
+      await idbTx("books", "readwrite", (s) => {
+        s.put(book);
+      });
+    else
+      memBooks.set(book.id, book);
+  }
+  async function putChapters(chapters) {
+    if (db)
+      await idbTx("chapters", "readwrite", (s) => {
+        for (const c of chapters)
+          s.put(c);
+      });
+    else
+      for (const c of chapters)
+        memChapters.set(c.bookId + ":" + c.idx, c);
+  }
+  async function getChapterData(bookId, idx) {
+    if (db)
+      return await idbTx("chapters", "readonly", (s) => s.get([bookId, idx])) ?? null;
+    return memChapters.get(bookId + ":" + idx) ?? null;
+  }
+  async function deleteBookData(id) {
+    if (!db) {
+      memBooks.delete(id);
+      memMeta.delete("cover:" + id);
+      for (const key of [...memChapters.keys()])
+        if (key.startsWith(id + ":"))
+          memChapters.delete(key);
+      return;
+    }
+    await new Promise((resolve, reject) => {
+      if (!db) {
+        resolve();
+        return;
+      }
+      const transaction = db.transaction(["books", "chapters", "meta"], "readwrite");
+      transaction.objectStore("books").delete(id);
+      transaction.objectStore("meta").delete("cover:" + id);
+      const keysReq = transaction.objectStore("chapters").index("byBook").getAllKeys(id);
+      keysReq.onsuccess = () => {
+        const store = transaction.objectStore("chapters");
+        for (const key of keysReq.result)
+          store.delete(key);
+      };
+      transaction.oncomplete = () => resolve();
+      transaction.onerror = () => reject(transaction.error ?? Error("\u522A\u9664\u5931\u6557"));
+      transaction.onabort = () => reject(transaction.error ?? Error("\u522A\u9664\u4E2D\u6B62"));
+    });
+  }
+  async function getMeta(key) {
+    try {
+      if (db)
+        return (await idbTx("meta", "readonly", (s) => s.get(key)))?.value ?? null;
+      return memMeta.get(key) ?? null;
+    } catch {
+      return null;
+    }
+  }
+  async function setMeta(key, value) {
+    try {
+      if (db)
+        await idbTx("meta", "readwrite", (s) => {
+          if (value === null)
+            s.delete(key);
+          else
+            s.put({ key, value });
+        });
+      else if (value === null)
+        memMeta.delete(key);
+      else
+        memMeta.set(key, value);
+    } catch {}
+  }
+  let charMap = null, phrasesByFirst = null;
+  function buildConvertMaps() {
+    charMap = new Map;
+    const pairs = DATA.pairs;
+    for (let i = 0;i + 1 < pairs.length; i += 2)
+      charMap.set(pairs[i] ?? "", pairs[i + 1] ?? "");
+    phrasesByFirst = new Map;
+    for (const entry of Object.entries(DATA.phrases)) {
+      const from = entry[0], to = entry[1], first = from[0] ?? "", list = phrasesByFirst.get(first) ?? [];
+      list.push([from, to]);
+      phrasesByFirst.set(first, list);
+    }
+    for (const list of phrasesByFirst.values())
+      list.sort((a, b) => b[0].length - a[0].length);
+  }
+  function convertS2T(text) {
+    if (!text)
+      return text;
+    if (!charMap || !phrasesByFirst)
+      buildConvertMaps();
+    const chars = charMap, phrases = phrasesByFirst;
+    let out = "", i = 0;
+    while (i < text.length) {
+      const ch = text[i] ?? "", candidates = phrases.get(ch);
+      let matched = !1;
+      if (candidates) {
+        for (const pair of candidates)
+          if (text.startsWith(pair[0], i)) {
+            out += pair[1];
+            i += pair[0].length;
+            matched = !0;
+            break;
+          }
+      }
+      if (!matched) {
+        out += chars.get(ch) ?? ch;
+        i += 1;
+      }
+    }
+    return out;
+  }
+  function bytesToDataUrl(bytes, mimeType) {
+    let binary = "";
+    const chunk = 32768;
+    for (let i = 0;i < bytes.length; i += chunk)
+      binary += String.fromCharCode(...bytes.subarray(i, i + chunk));
+    return "data:" + mimeType + ";base64," + btoa(binary);
+  }
+  const MAX_FILE_BYTES = 125829120, MAX_ENTRY_BYTES = 67108864;
+  function normalizePath(path) {
+    const parts = [];
+    for (const part of path.replace(/\\/g, "/").split("/")) {
+      if (part === "" || part === ".")
+        continue;
+      if (part === "..")
+        parts.pop();
+      else
+        parts.push(part);
+    }
+    return parts.join("/");
+  }
+  function dirOf(path) {
+    const i = path.lastIndexOf("/");
+    return i >= 0 ? path.slice(0, i + 1) : "";
+  }
+  function resolveHref(baseDir, href) {
+    const noFrag = href.split("#")[0] ?? "";
+    let decoded = noFrag;
+    try {
+      decoded = decodeURIComponent(noFrag);
+    } catch {
+      decoded = noFrag;
+    }
+    if (decoded.startsWith("/"))
+      return normalizePath(decoded.slice(1));
+    return normalizePath(baseDir + decoded);
+  }
+
+  class ZipReader {
+    view;
+    bytes;
+    entries = new Map;
+    constructor(buffer) {
+      this.bytes = new Uint8Array(buffer);
+      this.view = new DataView(buffer);
+      this.readCentralDirectory();
+    }
+    readCentralDirectory() {
+      const len = this.bytes.length;
+      let eocd = -1;
+      const scanStart = Math.max(0, len - 22 - 65536);
+      for (let i = len - 22;i >= scanStart; i--)
+        if (this.view.getUint32(i, !0) === 101010256) {
+          eocd = i;
+          break;
+        }
+      if (eocd < 0)
+        throw Error("\u9019\u4E0D\u662F\u6709\u6548\u7684 EPUB\uFF08ZIP\uFF09\u6A94\u6848");
+      const count = this.view.getUint16(eocd + 10, !0);
+      let offset = this.view.getUint32(eocd + 16, !0);
+      if (count === 65535 || offset === 4294967295)
+        throw Error("\u9019\u672C EPUB \u662F ZIP64 \u683C\u5F0F\uFF0C\u6A94\u6848\u592A\u5927\uFF0C\u7121\u6CD5\u5728\u700F\u89BD\u5668\u89E3\u58D3");
+      const decoder = new TextDecoder("utf-8");
+      for (let n = 0;n < count; n++) {
+        if (offset + 46 > len || this.view.getUint32(offset, !0) !== 33639248)
+          throw Error("EPUB \u76EE\u9304\u640D\u58DE\uFF0C\u7121\u6CD5\u8B80\u53D6");
+        const method = this.view.getUint16(offset + 10, !0), compressedSize = this.view.getUint32(offset + 20, !0), uncompressedSize = this.view.getUint32(offset + 24, !0), nameLen = this.view.getUint16(offset + 28, !0), extraLen = this.view.getUint16(offset + 30, !0), commentLen = this.view.getUint16(offset + 32, !0), localOffset = this.view.getUint32(offset + 42, !0), name = decoder.decode(this.bytes.subarray(offset + 46, offset + 46 + nameLen));
+        if (compressedSize === 4294967295 || uncompressedSize === 4294967295)
+          throw Error("\u9019\u672C EPUB \u542B ZIP64 \u9805\u76EE\uFF0C\u6A94\u6848\u592A\u5927\uFF0C\u7121\u6CD5\u5728\u700F\u89BD\u5668\u89E3\u58D3");
+        if (!name.endsWith("/"))
+          this.entries.set(normalizePath(name), {
+            name: normalizePath(name),
+            method,
+            compressedSize,
+            uncompressedSize,
+            localOffset
+          });
+        offset += 46 + nameLen + extraLen + commentLen;
+      }
+    }
+    has(path) {
+      return this.entries.has(normalizePath(path));
+    }
+    async extract(path) {
+      const entry = this.entries.get(normalizePath(path));
+      if (!entry)
+        throw Error("EPUB \u88E1\u627E\u4E0D\u5230 " + path);
+      if (entry.uncompressedSize > MAX_ENTRY_BYTES)
+        throw Error("EPUB \u5167 " + path + " \u592A\u5927\uFF0C\u7121\u6CD5\u5728\u700F\u89BD\u5668\u89E3\u58D3");
+      const off = entry.localOffset;
+      if (this.view.getUint32(off, !0) !== 67324752)
+        throw Error("EPUB \u9805\u76EE\u640D\u58DE\uFF0C\u7121\u6CD5\u8B80\u53D6");
+      const nameLen = this.view.getUint16(off + 26, !0), extraLen = this.view.getUint16(off + 28, !0), dataStart = off + 30 + nameLen + extraLen, compressed = this.bytes.subarray(dataStart, dataStart + entry.compressedSize);
+      if (entry.method === 0)
+        return new Uint8Array(compressed);
+      if (entry.method === 8) {
+        if (typeof DecompressionStream > "u")
+          throw Error("\u9019\u500B\u700F\u89BD\u5668\u4E0D\u652F\u63F4\u5167\u5EFA\u89E3\u58D3\uFF08DecompressionStream\uFF09\uFF0C\u8ACB\u63DB\u65B0\u7248\u700F\u89BD\u5668\u518D\u8A66");
+        const stream = new Blob([compressed]).stream().pipeThrough(new DecompressionStream("deflate-raw")), out = new Uint8Array(await new Response(stream).arrayBuffer());
+        if (out.length > MAX_ENTRY_BYTES)
+          throw Error("\u89E3\u58D3\u5F8C\u6A94\u6848\u592A\u5927\uFF0C\u5DF2\u4E2D\u6B62");
+        return out;
+      }
+      throw Error("EPUB \u7528\u4E86\u4E0D\u652F\u63F4\u7684\u58D3\u7E2E\u65B9\u5F0F\uFF08method " + entry.method + "\uFF09");
+    }
+    async extractText(path) {
+      return new TextDecoder("utf-8").decode(await this.extract(path));
+    }
+  }
+  function textOf(doc, tag) {
+    const els = doc.getElementsByTagName(tag);
+    for (let i = 0;i < els.length; i++) {
+      const t = els[i]?.textContent?.trim();
+      if (t)
+        return t;
+    }
+    return "";
+  }
+  const ALLOWED_TAGS = new Set([
+    "p",
+    "div",
+    "span",
+    "h1",
+    "h2",
+    "h3",
+    "h4",
+    "h5",
+    "h6",
+    "br",
+    "hr",
+    "blockquote",
+    "ul",
+    "ol",
+    "li",
+    "em",
+    "strong",
+    "i",
+    "b",
+    "u",
+    "s",
+    "sub",
+    "sup",
+    "small",
+    "img",
+    "a",
+    "table",
+    "thead",
+    "tbody",
+    "tr",
+    "td",
+    "th",
+    "pre",
+    "code",
+    "figure",
+    "figcaption",
+    "section",
+    "article",
+    "dl",
+    "dt",
+    "dd"
+  ]), DROP_WITH_CONTENT = new Set([
+    "script",
+    "style",
+    "iframe",
+    "object",
+    "embed",
+    "form",
+    "input",
+    "button",
+    "select",
+    "textarea",
+    "link",
+    "meta",
+    "base",
+    "title",
+    "noscript",
+    "audio",
+    "video",
+    "source",
+    "canvas",
+    "math",
+    "head"
+  ]), VOID_TAGS = new Set(["br", "hr", "img"]);
+  function escapeText(s) {
+    return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  }
+  function escapeAttr(s) {
+    return escapeText(s).replace(/"/g, "&quot;");
+  }
+  function sanitizeChapter(doc, chapterDir, pathToChapterIdx) {
+    const body = doc.body;
+    if (!body)
+      return "";
+    const serialize = (node) => {
+      if (node.nodeType === 3)
+        return escapeText(node.textContent ?? "");
+      if (node.nodeType !== 1)
+        return "";
+      const el = node, tag = el.tagName.toLowerCase();
+      if (tag === "svg" || tag === "image")
+        return (tag === "image" ? [el] : Array.from(el.getElementsByTagName("image"))).map((im) => {
+          const href = im.getAttribute("href") ?? im.getAttribute("xlink:href") ?? "";
+          if (!href || /^[a-z][a-z0-9+.-]*:/i.test(href))
+            return "";
+          return '<img src="__IMG__:' + escapeAttr(resolveHref(chapterDir, href)) + '" alt="">';
+        }).join("");
+      if (DROP_WITH_CONTENT.has(tag))
+        return "";
+      const children = Array.from(el.childNodes).map(serialize).join("");
+      if (!ALLOWED_TAGS.has(tag))
+        return children;
+      let attrs = "";
+      if (tag === "img") {
+        const src = el.getAttribute("src") ?? "", alt = el.getAttribute("alt") ?? "";
+        if (src && !/^[a-z][a-z0-9+.-]*:/i.test(src) && !src.startsWith("//"))
+          attrs += ' src="__IMG__:' + escapeAttr(resolveHref(chapterDir, src)) + '"';
+        attrs += ' alt="' + escapeAttr(alt) + '"';
+      } else if (tag === "a") {
+        const href = el.getAttribute("href") ?? "";
+        if (/^https?:\/\//i.test(href))
+          attrs += ' href="' + escapeAttr(href) + '" target="_blank" rel="noopener noreferrer"';
+        else if (href && !href.startsWith("#") && !/^[a-z][a-z0-9+.-]*:/i.test(href)) {
+          const targetIdx = pathToChapterIdx.get(resolveHref(chapterDir, href));
+          if (targetIdx !== void 0)
+            attrs += ' href="#" data-goto="' + targetIdx + '"';
+        }
+      } else if (tag === "td" || tag === "th")
+        for (const name of ["colspan", "rowspan"]) {
+          const v = el.getAttribute(name) ?? "";
+          if (/^\d{1,2}$/.test(v))
+            attrs += " " + name + '="' + v + '"';
+        }
+      if (VOID_TAGS.has(tag))
+        return "<" + tag + attrs + ">";
+      return "<" + tag + attrs + ">" + children + "</" + tag + ">";
+    };
+    return Array.from(body.childNodes).map(serialize).join("");
+  }
+  async function parseEpub(file, onProgress) {
+    if (file.size > MAX_FILE_BYTES)
+      throw Error("\u6A94\u6848\u8D85\u904E 120MB\uFF0C\u7121\u6CD5\u5728\u700F\u89BD\u5668\u89E3\u58D3");
+    onProgress("\u89E3\u58D3 EPUB \u4E2D\u2026");
+    const zip = new ZipReader(await file.arrayBuffer());
+    if (!zip.has("META-INF/container.xml"))
+      throw Error("\u9019\u4E0D\u662F EPUB \u6A94\u6848\uFF08\u627E\u4E0D\u5230 META-INF/container.xml\uFF09");
+    const opfPath = new DOMParser().parseFromString(await zip.extractText("META-INF/container.xml"), "application/xml").getElementsByTagName("rootfile")[0]?.getAttribute("full-path");
+    if (!opfPath)
+      throw Error("EPUB \u7F3A\u5C11\u66F8\u7C4D\u76EE\u9304\uFF08OPF\uFF09\uFF0C\u7121\u6CD5\u8B80\u53D6");
+    const opfDir = dirOf(opfPath), opf = new DOMParser().parseFromString(await zip.extractText(opfPath), "application/xml"), title = textOf(opf, "dc:title") || file.name.replace(/\.epub$/i, ""), author = textOf(opf, "dc:creator"), language = textOf(opf, "dc:language"), manifest = new Map, itemEls = opf.getElementsByTagName("item");
+    for (let i = 0;i < itemEls.length; i++) {
+      const el = itemEls[i];
+      if (!el)
+        continue;
+      const id = el.getAttribute("id") ?? "", href = el.getAttribute("href") ?? "";
+      if (!id || !href)
+        continue;
+      manifest.set(id, {
+        id,
+        href,
+        path: resolveHref(opfDir, href),
+        mediaType: el.getAttribute("media-type") ?? "",
+        properties: el.getAttribute("properties") ?? ""
+      });
+    }
+    const tocId = opf.getElementsByTagName("spine")[0]?.getAttribute("toc") ?? "", spineItems = [], refEls = opf.getElementsByTagName("itemref");
+    for (let i = 0;i < refEls.length; i++) {
+      const el = refEls[i];
+      if (!el)
+        continue;
+      const item = manifest.get(el.getAttribute("idref") ?? "");
+      if (!item)
+        continue;
+      if (item.properties.split(/\s+/).includes("nav"))
+        continue;
+      if (!/html/i.test(item.mediaType))
+        continue;
+      spineItems.push(item);
+    }
+    if (spineItems.length === 0)
+      throw Error("\u9019\u672C EPUB \u6C92\u6709\u53EF\u8B80\u7684\u7AE0\u7BC0");
+    const tocTitles = new Map, navItem = [...manifest.values()].find((m) => m.properties.split(/\s+/).includes("nav"));
+    if (navItem && zip.has(navItem.path))
+      try {
+        new DOMParser().parseFromString(await zip.extractText(navItem.path), "text/html").querySelectorAll("a[href]").forEach((a) => {
+          const href = a.getAttribute("href") ?? "", label = a.textContent?.trim() ?? "";
+          if (!href || !label)
+            return;
+          const path = resolveHref(dirOf(navItem.path), href);
+          if (!tocTitles.has(path))
+            tocTitles.set(path, label);
+        });
+      } catch {}
+    if (tocTitles.size === 0) {
+      const ncxItem = manifest.get(tocId) ?? [...manifest.values()].find((m) => m.mediaType === "application/x-dtbncx+xml");
+      if (ncxItem && zip.has(ncxItem.path))
+        try {
+          const points = new DOMParser().parseFromString(await zip.extractText(ncxItem.path), "application/xml").getElementsByTagName("navPoint");
+          for (let i = 0;i < points.length; i++) {
+            const point = points[i];
+            if (!point)
+              continue;
+            const label = point.getElementsByTagName("text")[0]?.textContent?.trim() ?? "", src = point.getElementsByTagName("content")[0]?.getAttribute("src") ?? "";
+            if (!label || !src)
+              continue;
+            const path = resolveHref(dirOf(ncxItem.path), src);
+            if (!tocTitles.has(path))
+              tocTitles.set(path, label);
+          }
+        } catch {}
+    }
+    let coverItem = [...manifest.values()].find((m) => m.properties.split(/\s+/).includes("cover-image"));
+    if (!coverItem) {
+      const metas = opf.getElementsByTagName("meta");
+      for (let i = 0;i < metas.length; i++) {
+        const meta = metas[i];
+        if (meta?.getAttribute("name") === "cover") {
+          coverItem = manifest.get(meta.getAttribute("content") ?? "");
+          break;
+        }
+      }
+    }
+    if (!coverItem) {
+      const refs = opf.getElementsByTagName("reference");
+      for (let i = 0;i < refs.length; i++) {
+        const ref = refs[i];
+        if (ref?.getAttribute("type") === "cover") {
+          const path = resolveHref(opfDir, ref.getAttribute("href") ?? "");
+          coverItem = [...manifest.values()].find((m) => m.path === path && m.mediaType.startsWith("image/"));
+          break;
+        }
+      }
+    }
+    const images = [];
+    let cover = null;
+    const imageItems = [...manifest.values()].filter((m) => m.mediaType.startsWith("image/"));
+    for (const item of imageItems) {
+      if (!zip.has(item.path))
+        continue;
+      const isCover = coverItem?.id === item.id;
+      if (!isCover && images.length >= 300)
+        continue;
+      try {
+        const bytes = await zip.extract(item.path);
+        if (bytes.length > 8388608)
+          continue;
+        const img = { path: item.path, mimeType: item.mediaType, bytes };
+        if (isCover)
+          cover = img;
+        else
+          images.push(img);
+      } catch {}
+    }
+    if (cover)
+      images.push(cover);
+    const pathToChapterIdx = new Map;
+    spineItems.forEach((item, idx) => {
+      if (!pathToChapterIdx.has(item.path))
+        pathToChapterIdx.set(item.path, idx);
+    });
+    const chapters = [];
+    let totalChars = 0;
+    for (let idx = 0;idx < spineItems.length; idx++) {
+      const item = spineItems[idx];
+      if (!item)
+        continue;
+      if (idx % 20 === 0)
+        onProgress("\u89E3\u6790\u7AE0\u7BC0 " + (idx + 1) + " / " + spineItems.length + "\u2026");
+      let raw = "";
+      try {
+        raw = await zip.extractText(item.path);
+      } catch {
+        chapters.push({
+          idx,
+          title: tocTitles.get(item.path) ?? "\u7B2C " + (idx + 1) + " \u7AE0",
+          html: "<p>\uFF08\u9019\u4E00\u7AE0\u8B80\u53D6\u5931\u6557\uFF09</p>",
+          textLength: 0
+        });
+        continue;
+      }
+      const doc = new DOMParser().parseFromString(raw, "text/html"), heading = doc.querySelector("h1")?.textContent?.trim() || doc.querySelector("h2")?.textContent?.trim() || doc.querySelector("title")?.textContent?.trim() || "", chapterTitle = tocTitles.get(item.path) || heading || "\u7B2C " + (idx + 1) + " \u7AE0", html = sanitizeChapter(doc, dirOf(item.path), pathToChapterIdx), textLength = (doc.body?.textContent ?? "").trim().length;
+      totalChars += textLength;
+      chapters.push({ idx, title: chapterTitle, html, textLength });
+    }
+    return { title, author, language, cover, images, chapters, totalChars };
+  }
+  const BLOCK_SELECTOR = "p, li, blockquote, dd, dt, div", SENTENCE_END = "[\u3002\uFF0E.!?\uFF01\uFF1F\u2026][\u300D\u300F\u201D\u2019\uFF09)\\]]*", DIGITS = "[0-9\uFF10-\uFF19]{1,5}";
+  function digitsToNumber(digits) {
+    return Number(digits.replace(/[\uFF10-\uFF19]/g, (c) => String(c.charCodeAt(0) - 65296)));
+  }
+  function textNodesIn(node) {
+    const walker = node.ownerDocument?.createTreeWalker(node, NodeFilter.SHOW_TEXT), texts = [];
+    let current;
+    while (walker && (current = walker.nextNode()))
+      texts.push(current);
+    return texts;
+  }
+  function findTrailingParaNumber(block, claimed) {
+    const texts = textNodesIn(block);
+    let lastIdx = texts.length - 1;
+    while (lastIdx >= 0 && (texts[lastIdx]?.textContent ?? "").trim() === "")
+      lastIdx--;
+    const last = texts[lastIdx];
+    if (!last || claimed.has(last))
+      return null;
+    const lastText = last.textContent ?? "", blockTextLength = (block.textContent ?? "").trim().length, strong = last.parentElement?.closest("a, sup") != null, inlineDigits = lastText.match(new RegExp(SENTENCE_END + "\\s*(" + DIGITS + ")\\s*$"))?.[1];
+    if (inlineDigits && blockTextLength > inlineDigits.length + 2)
+      return {
+        value: digitsToNumber(inlineDigits),
+        strong,
+        anchor: last,
+        remove: () => {
+          last.textContent = lastText.replace(new RegExp("\\s*" + DIGITS + "\\s*$"), "");
+        }
+      };
+    const trimmed = lastText.trim();
+    if (new RegExp("^" + DIGITS + "$").test(trimmed) && blockTextLength > trimmed.length + 2) {
+      let prevIdx = lastIdx - 1;
+      while (prevIdx >= 0 && (texts[prevIdx]?.textContent ?? "").trim() === "")
+        prevIdx--;
+      const prevText = prevIdx >= 0 ? (texts[prevIdx]?.textContent ?? "").trimEnd() : "";
+      if (new RegExp(SENTENCE_END + "$").test(prevText))
+        return {
+          value: digitsToNumber(trimmed),
+          strong,
+          anchor: last,
+          remove: () => {
+            let el = last.parentElement;
+            last.textContent = "";
+            while (el && el !== block && (el.textContent ?? "").trim() === "" && !el.querySelector("img")) {
+              const up = el.parentElement;
+              el.remove();
+              el = up;
+            }
+          }
+        };
+    }
+    return null;
+  }
+  function hideTrailingParaNumbers(html) {
+    try {
+      const body = new DOMParser().parseFromString(html, "text/html").body;
+      if (!body)
+        return html;
+      const candidates = [], claimed = new Set;
+      for (const el of Array.from(body.querySelectorAll("a, sup"))) {
+        const digits = (el.textContent ?? "").trim().match(new RegExp("^[\\[\u3010\uFF08(]?(" + DIGITS + ")[\\]\u3011\uFF09)]?$"))?.[1];
+        if (!digits)
+          continue;
+        if (el.closest("h1, h2, h3, h4, h5, h6"))
+          continue;
+        const outer = el.parentElement?.closest("a, sup");
+        if (outer && new RegExp("^[\\[\u3010\uFF08(]?" + DIGITS + "[\\]\u3011\uFF09)]?$").test((outer.textContent ?? "").trim()))
+          continue;
+        const block = el.closest(BLOCK_SELECTOR) ?? el.parentElement;
+        if (!block)
+          continue;
+        const before = textNodesIn(block).filter((t) => !el.contains(t) && (el.compareDocumentPosition(t) & Node.DOCUMENT_POSITION_PRECEDING) !== 0 && (t.textContent ?? "").trim() !== ""), prevText = (before[before.length - 1]?.textContent ?? "").trimEnd();
+        if (before.reduce((sum, t) => sum + (t.textContent ?? "").trim().length, 0) <= 2 || !new RegExp(SENTENCE_END + "$").test(prevText))
+          continue;
+        for (const t of textNodesIn(el))
+          claimed.add(t);
+        candidates.push({
+          value: digitsToNumber(digits),
+          strong: !0,
+          anchor: el,
+          remove: () => {
+            const after = textNodesIn(block).find((t) => !el.contains(t) && (el.compareDocumentPosition(t) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0 && (t.textContent ?? "") !== "");
+            if (after && /^\s+\S/.test(after.textContent ?? ""))
+              after.textContent = (after.textContent ?? "").replace(/^\s+/, "");
+            let cur = el.parentElement;
+            el.remove();
+            while (cur && cur !== block && (cur.textContent ?? "").trim() === "" && !cur.querySelector("img")) {
+              const up = cur.parentElement;
+              cur.remove();
+              cur = up;
+            }
+          }
+        });
+      }
+      const blocks = Array.from(body.querySelectorAll(BLOCK_SELECTOR)).filter((el) => !el.querySelector(BLOCK_SELECTOR));
+      for (const block of blocks) {
+        const candidate = findTrailingParaNumber(block, claimed);
+        if (candidate)
+          candidates.push(candidate);
+      }
+      for (const text of textNodesIn(body)) {
+        if (claimed.has(text))
+          continue;
+        if (text.parentElement?.closest("a, sup, h1, h2, h3, h4, h5, h6"))
+          continue;
+        const content = text.textContent ?? "", pattern = new RegExp(SENTENCE_END + "\\s*(" + DIGITS + ")\\s+(?=\\S)", "g");
+        let m;
+        while ((m = pattern.exec(content)) !== null) {
+          const digits = m[1];
+          if (!digits)
+            continue;
+          candidates.push({
+            value: digitsToNumber(digits),
+            strong: !1,
+            anchor: text,
+            remove: () => {
+              text.textContent = (text.textContent ?? "").replace(new RegExp("(" + SENTENCE_END + ")\\s*" + digits + "\\s+"), "$1");
+            }
+          });
+        }
+      }
+      candidates.sort((a, b) => a.anchor === b.anchor ? 0 : (a.anchor.compareDocumentPosition(b.anchor) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0 ? -1 : 1);
+      let runStart = 0;
+      const flush = (end) => {
+        const run = candidates.slice(runStart, end);
+        if (run.length >= 3 || run.length >= 2 && run.every((c) => c.strong))
+          for (const c of run)
+            c.remove();
+      };
+      for (let i = 1;i <= candidates.length; i++) {
+        const prev = candidates[i - 1], cur = candidates[i];
+        if (!prev || !cur || cur.value !== prev.value + 1) {
+          flush(i);
+          runStart = i;
+        }
+      }
+      return body.innerHTML;
+    } catch {
+      return html;
+    }
+  }
+  let books = [], covers = new Map, libStatus = "", libError = "", importing = !1, confirmDeleteId = null;
+  function progressPercent(book) {
+    if (book.chapterCount <= 0)
+      return 0;
+    return Math.min(100, Math.round((book.progressChapter + book.progressRatio) / book.chapterCount * 100));
+  }
+  function bookMeta(book) {
+    const chars = book.totalChars >= 1e4 ? "\u7D04 " + Math.round(book.totalChars / 1e4) + " \u842C\u5B57" : book.totalChars > 0 ? "\u7D04 " + book.totalChars.toLocaleString() + " \u5B57" : "", read = book.lastReadAt ? "\u5DF2\u8B80 " + progressPercent(book) + "%" : "\u5C1A\u672A\u958B\u59CB";
+    return [book.author || "\u4F5A\u540D", book.chapterCount + " \u7AE0", chars, read].filter(Boolean).join(" \xB7 ");
+  }
+  function coverHtml(book, size) {
+    const cover = covers.get(book.id), cls = size === "lg" ? "cover cover-lg" : "cover cover-sm";
+    if (cover)
+      return '<img class="' + cls + '" src="' + esc(cover) + '" alt="\u300A' + esc(book.title) + '\u300B\u5C01\u9762">';
+    return '<span aria-hidden="true" class="' + cls + ' cover-fallback">' + esc(book.title.slice(0, 12)) + "</span>";
+  }
+  async function showLibrary() {
+    view = "library";
+    reader = null;
+    document.title = "EPUB\u96E2\u7DDA\u95B1\u8B80\u5668";
+    books = await loadBooks();
+    covers = new Map;
+    await Promise.all(books.map(async (book) => {
+      covers.set(book.id, await getMeta("cover:" + book.id));
+    }));
+    renderLibrary();
+  }
+  function setLibStatus(message) {
+    libStatus = message;
+    const el = byId("libStatus");
+    if (el) {
+      el.textContent = message;
+      el.classList.toggle("hidden", message === "");
+    }
+    const btn = byId("uploadBtn");
+    if (btn) {
+      btn.disabled = importing;
+      btn.textContent = importing ? "\u532F\u5165\u4E2D\u2026" : "\uFF0B \u4E0A\u50B3 EPUB";
+    }
+  }
+  function renderLibrary() {
+    const continueBook = books.find((b) => b.lastReadAt) ?? null;
+    let html = "";
+    html += '<div class="lib"><main class="lib-inner">';
+    html += '<div class="lib-head"><div><h1>\u66F8\u5EAB</h1>';
+    html += '<p class="lib-count">' + (books.length > 0 ? "\u5171 " + books.length + " \u672C" : "\u9084\u6C92\u6709\u66F8") + "</p></div>";
+    html += '<button type="button" id="uploadBtn" class="btn-accent"' + (importing ? " disabled" : "") + ">" + (importing ? "\u532F\u5165\u4E2D\u2026" : "\uFF0B \u4E0A\u50B3 EPUB") + "</button>";
+    html += '<input id="fileInput" type="file" accept=".epub,application/epub+zip" aria-label="\u9078\u64C7 EPUB \u6A94\u6848" class="hidden">';
+    html += "</div>";
+    html += '<label class="card convert-row"><span>';
+    html += '<span class="t">\u4E0A\u50B3\u6642\u7C21\u9AD4\u8F49\u7E41\u9AD4</span>';
+    html += '<span class="d">\u7C21\u9AD4 EPUB \u4E0A\u50B3\u5F8C\u81EA\u52D5\u8F49\u6210\u53F0\u7063\u7E41\u9AD4\u518D\u9032\u66F8\u5EAB\uFF1B\u5DF2\u662F\u7E41\u9AD4\u7684\u66F8\u53EF\u95DC\u9589\u3002</span>';
+    html += '</span><input type="checkbox" id="convertToggle" aria-label="\u4E0A\u50B3\u6642\u7C21\u9AD4\u8F49\u7E41\u9AD4"' + (convertOn ? " checked" : "") + (importing ? " disabled" : "") + "></label>";
+    if (!storageOk)
+      html += '<p role="alert" class="msg msg-warn">\u9019\u500B\u700F\u89BD\u5668\u4E0D\u652F\u63F4\u672C\u6A5F\u5132\u5B58\uFF08IndexedDB\uFF09\uFF0C\u66F8\u548C\u9032\u5EA6\u53EA\u4FDD\u7559\u5230\u95DC\u9589\u9801\u9762\u524D\u3002\u63DB\u7528 Chrome\u3001Edge \u6216 Safari \u958B\u555F\u9019\u500B\u6A94\u6848\uFF0C\u5C31\u80FD\u9577\u671F\u4FDD\u5B58\u3002</p>';
+    html += '<p role="status" id="libStatus" class="msg msg-status' + (libStatus ? "" : " hidden") + '">' + esc(libStatus) + "</p>";
+    if (libError)
+      html += '<p role="alert" class="msg msg-error">' + esc(libError) + "</p>";
+    if (books.length === 0) {
+      html += '<section class="empty"><div aria-hidden="true" class="glyph">\u66F8</div>';
+      html += "<h2>\u628A\u7B2C\u4E00\u672C\u5C0F\u8AAA\u653E\u4E0A\u66F8\u67B6</h2>";
+      html += "<p>\u9EDE\u4E0A\u65B9\u300C\u4E0A\u50B3 EPUB\u300D\u9078\u6A94\u6848\u5C31\u80FD\u958B\u59CB\u770B\uFF0C\u9032\u5EA6\u3001\u66F8\u7C64\u90FD\u6703\u8A18\u5728\u9019\u53F0\u88DD\u7F6E\u88E1\uFF0C\u65B7\u7DB2\u4E5F\u80FD\u770B\u3002\u7C21\u9AD4\u4E2D\u6587\u7684\u66F8\u76F4\u63A5\u4E0A\u50B3\u5373\u53EF\uFF0C\u6703\u81EA\u52D5\u8F49\u6210\u53F0\u7063\u7E41\u9AD4\u3002</p>";
+      html += '<button type="button" id="uploadBtn2" class="btn-accent">\u4E0A\u50B3 EPUB</button></section>';
+    }
+    if (continueBook) {
+      html += '<section class="section"><h2>\u7E7C\u7E8C\u95B1\u8B80</h2>';
+      html += '<button type="button" class="continue-btn" data-open="' + esc(continueBook.id) + '">';
+      html += coverHtml(continueBook, "lg");
+      html += '<span style="flex:1;min-width:0">';
+      html += '<span class="title">' + esc(continueBook.title) + "</span>";
+      html += '<span class="meta">' + esc(continueBook.author || "\u4F5A\u540D") + " \xB7 \u7B2C " + (continueBook.progressChapter + 1) + " / " + continueBook.chapterCount + " \u7AE0</span>";
+      html += '<span class="bar"><span style="width:' + progressPercent(continueBook) + '%"></span></span>';
+      html += '<span class="pct">\u5DF2\u8B80 ' + progressPercent(continueBook) + "%</span>";
+      html += "</span></button></section>";
+    }
+    if (books.length > 0) {
+      html += '<section class="section"><h2>\u5168\u90E8\u66F8\u7C4D</h2><ul class="book-list">';
+      for (const book of books) {
+        html += '<li class="book-item"><div class="book-row">';
+        html += '<button type="button" class="book-open" data-open="' + esc(book.id) + '" aria-label="\u95B1\u8B80\u300A' + esc(book.title) + '\u300B">';
+        html += coverHtml(book, "sm");
+        html += '<span style="flex:1;min-width:0">';
+        html += '<span class="title">' + esc(book.title) + "</span>";
+        html += '<span class="meta">' + esc(bookMeta(book)) + "</span>";
+        html += "</span></button>";
+        if (confirmDeleteId === book.id) {
+          html += '<button type="button" class="btn-danger" data-delete-confirm="' + esc(book.id) + '">\u78BA\u5B9A\u522A\u9664</button>';
+          html += '<button type="button" class="btn-ghost" data-delete-cancel="1">\u53D6\u6D88</button>';
+        } else
+          html += '<button type="button" class="btn-ghost" data-delete="' + esc(book.id) + '" aria-label="\u522A\u9664\u300A' + esc(book.title) + '\u300B">\u522A\u9664</button>';
+        html += "</div></li>";
+      }
+      html += "</ul></section>";
+    }
+    html += '<p class="lib-foot">\u96E2\u7DDA\u95B1\u8B80\u5668\uFF1A\u66F8\u3001\u9032\u5EA6\u548C\u66F8\u7C64\u90FD\u5B58\u5728\u9019\u53F0\u88DD\u7F6E\u7684\u700F\u89BD\u5668\u88E1\uFF0C\u65B7\u7DB2\u4E5F\u80FD\u770B\uFF1B\u63DB\u88DD\u7F6E\u6216\u6E05\u9664\u700F\u89BD\u5668\u8CC7\u6599\u5F8C\u9700\u91CD\u65B0\u532F\u5165 EPUB\u3002<br>\u95B1\u8B80\u5668\u4E00\u9801\u5448\u73FE\uFF0C\u9EDE\u53F3\u908A\u4E0B\u4E00\u9801\u3001\u5DE6\u908A\u4E0A\u4E00\u9801\u3002<br>EPUB\u95B1\u8B80\u5668 v7 \u96E2\u7DDA\u7DB2\u9801\u7248\uFF082026-12-26\uFF09</p>';
+    html += "</main></div>";
+    root.innerHTML = html;
+    const fileInput = byId("fileInput"), openPicker = () => {
+      fileInput?.click();
+    };
+    byId("uploadBtn")?.addEventListener("click", openPicker);
+    byId("uploadBtn2")?.addEventListener("click", openPicker);
+    fileInput?.addEventListener("change", () => {
+      const file = fileInput.files?.[0];
+      fileInput.value = "";
+      if (file)
+        handleImport(file);
+    });
+    const toggle = byId("convertToggle");
+    toggle?.addEventListener("change", () => {
+      convertOn = toggle.checked;
+      persistConvert();
+    });
+    root.querySelectorAll("[data-open]").forEach((el) => {
+      el.addEventListener("click", () => {
+        const id = el.getAttribute("data-open") ?? "", book = books.find((b) => b.id === id);
+        if (book)
+          openBook(book);
+      });
+    });
+    root.querySelectorAll("[data-delete]").forEach((el) => {
+      el.addEventListener("click", () => {
+        confirmDeleteId = el.getAttribute("data-delete");
+        renderLibrary();
+      });
+    });
+    root.querySelectorAll("[data-delete-cancel]").forEach((el) => {
+      el.addEventListener("click", () => {
+        confirmDeleteId = null;
+        renderLibrary();
+      });
+    });
+    root.querySelectorAll("[data-delete-confirm]").forEach((el) => {
+      el.addEventListener("click", () => {
+        const id = el.getAttribute("data-delete-confirm") ?? "";
+        (async () => {
+          try {
+            await deleteBookData(id);
+            confirmDeleteId = null;
+            libError = "";
+            await showLibrary();
+          } catch (e) {
+            libError = e instanceof Error ? e.message : "\u522A\u9664\u5931\u6557";
+            renderLibrary();
+          }
+        })();
+      });
+    });
+  }
+  async function handleImport(file) {
+    if (importing)
+      return;
+    importing = !0;
+    libError = "";
+    renderLibrary();
+    setLibStatus("\u89E3\u58D3 EPUB \u4E2D\u2026");
+    let createdId = null;
+    try {
+      const parsed = await parseEpub(file, (message) => setLibStatus(message));
+      setLibStatus(convertOn ? "\u8F49\u63DB\u4E26\u5B58\u5165\u66F8\u5EAB\u4E2D\u2026" : "\u5B58\u5165\u66F8\u5EAB\u4E2D\u2026");
+      const dataUrlByPath = new Map;
+      for (const img of parsed.images)
+        dataUrlByPath.set(img.path, bytesToDataUrl(img.bytes, img.mimeType));
+      const conv = (s) => convertOn ? convertS2T(s) : s, id = newId();
+      createdId = id;
+      const chapters = parsed.chapters.map((c) => ({
+        bookId: id,
+        idx: c.idx,
+        title: conv(c.title),
+        html: conv(c.html.replace(/__IMG__:([^\s"']+)/g, (_m, path) => dataUrlByPath.get(path) ?? ""))
+      })), book = {
+        id,
+        title: conv(parsed.title) || "\u672A\u547D\u540D",
+        author: conv(parsed.author),
+        language: parsed.language,
+        chapterCount: chapters.length,
+        totalChars: parsed.totalChars,
+        progressChapter: 0,
+        progressRatio: 0,
+        createdAt: Date.now(),
+        lastReadAt: null,
+        bookmarks: [],
+        toc: chapters.map((c) => c.title)
+      };
+      await putChapters(chapters);
+      await putBook(book);
+      if (parsed.cover)
+        await setMeta("cover:" + id, bytesToDataUrl(parsed.cover.bytes, parsed.cover.mimeType));
+      importing = !1;
+      libStatus = "";
+      await openBook(book);
+    } catch (e) {
+      importing = !1;
+      libStatus = "";
+      if (createdId)
+        await deleteBookData(createdId).catch(() => {
+          return;
+        });
+      const message = e instanceof Error ? e.message : "";
+      libError = message || "\u532F\u5165\u5931\u6557\uFF0C\u8ACB\u78BA\u8A8D\u6A94\u6848\u662F EPUB";
+      if (/quota|QuotaExceeded/i.test(message))
+        libError = "\u9019\u53F0\u88DD\u7F6E\u7684\u700F\u89BD\u5668\u5132\u5B58\u7A7A\u9593\u4E0D\u8DB3\uFF0C\u532F\u5165\u5931\u6557\u3002\u522A\u9664\u5E7E\u672C\u66F8\u6216\u6E05\u9664\u700F\u89BD\u5668\u8CC7\u6599\u5F8C\u518D\u8A66\u3002";
+      renderLibrary();
+    }
+  }
+  async function openBook(book) {
+    view = "reader";
+    reader = {
+      book,
+      chapterIdx: clamp(book.progressChapter, 0, Math.max(0, book.chapterCount - 1)),
+      ratio: clamp(book.progressRatio, 0, 1),
+      page: 0,
+      pageCount: 1,
+      animate: !1,
+      measured: !1,
+      panelOpen: !1,
+      drawerOpen: !1,
+      drawerTab: "toc",
+      cache: new Map,
+      htmlCache: new Map,
+      token: 0,
+      noticeTimer: null,
+      saveTimer: null
+    };
+    document.title = book.title;
+    renderReaderShell();
+    await renderChapter();
+  }
+  function renderReaderShell() {
+    const r = reader;
+    if (!r)
+      return;
+    let html = "";
+    html += '<div class="reader" id="readerRoot">';
+    html += '<header class="r-header"><div class="r-bar">';
+    html += '<button type="button" id="rBack" class="r-btn" aria-label="\u56DE\u66F8\u5EAB">\u2039 \u66F8\u5EAB</button>';
+    html += '<div class="r-title" id="rTitle"></div>';
+    html += '<button type="button" id="rTocBtn" class="r-btn" aria-label="\u76EE\u9304\u8207\u66F8\u7C64">\u76EE\u9304</button>';
+    html += '<button type="button" id="rMarkBtn" class="r-btn" aria-label="\u52A0\u66F8\u7C64">\u66F8\u7C64\uFF0B</button>';
+    html += '<button type="button" id="rSettingsBtn" class="r-btn" aria-label="\u95B1\u8B80\u8A2D\u5B9A">\u8A2D\u5B9A</button>';
+    html += "</div>";
+    html += '<div class="r-info" id="rChapterInfo"></div>';
+    html += '<div class="r-progress"><div id="rProgressFill" style="width:0%"></div></div>';
+    html += "</header>";
+    html += '<p role="status" id="rNotice" class="r-notice hidden"></p>';
+    html += '<section id="rSettings" class="r-settings hidden" aria-label="\u95B1\u8B80\u8A2D\u5B9A"><div class="inner">';
+    html += '<div class="row"><span>\u5B57\u9AD4\u5927\u5C0F</span><span class="group">';
+    html += '<button type="button" id="fontMinus" aria-label="\u7E2E\u5C0F\u5B57\u9AD4">A\u2212</button>';
+    html += '<span class="val" id="fontSizeVal"></span>';
+    html += '<button type="button" id="fontPlus" aria-label="\u653E\u5927\u5B57\u9AD4">A\uFF0B</button></span></div>';
+    html += '<div class="row"><span>\u884C\u8DDD</span><span class="group">';
+    html += '<button type="button" id="lineMinus" aria-label="\u7E2E\u5C0F\u884C\u8DDD">\u2212</button>';
+    html += '<span class="val" id="lineHeightVal"></span>';
+    html += '<button type="button" id="linePlus" aria-label="\u653E\u5927\u884C\u8DDD">\uFF0B</button></span></div>';
+    html += '<div class="row"><span>\u4E3B\u984C</span><span class="group">';
+    html += '<button type="button" data-theme="day">\u65E5\u9593</button>';
+    html += '<button type="button" data-theme="eye">\u8B77\u773C</button>';
+    html += '<button type="button" data-theme="night">\u591C\u9593</button></span></div>';
+    html += '<div class="row"><span>\u5B57\u9AD4</span><span class="group">';
+    html += '<button type="button" data-font="serif">\u660E\u9AD4</button>';
+    html += '<button type="button" data-font="sans">\u9ED1\u9AD4</button>';
+    html += '<button type="button" data-font="kai">\u6977\u9AD4</button></span></div>';
+    html += '<div class="row"><span>\u6BB5\u5C3E\u7DE8\u865F';
+    html += '<span class="note">\u96B1\u85CF\u6BB5\u843D\u7D50\u5C3E\u7684\u9023\u7E8C\u7DE8\u865F\uFF08\u5982 200\u3001201\uFF09\uFF0C\u95DC\u9589\u6062\u5FA9\u539F\u6587\u3002</span></span>';
+    html += '<span class="group">';
+    html += '<button type="button" data-para="show">\u986F\u793A</button>';
+    html += '<button type="button" data-para="hide">\u96B1\u85CF</button></span></div>';
+    html += "</div></section>";
+    html += '<main class="r-main" id="rMain"><div class="r-frame"><div class="r-clip" id="rClip">';
+    html += '<article class="r-article" id="rArticle" style="opacity:0"></article>';
+    html += "</div></div>";
+    html += '<p class="r-loading" id="rLoading">\u8F09\u5165\u7AE0\u7BC0\u4E2D\u2026</p></main>';
+    html += '<footer class="r-footer"><div class="bar">';
+    html += '<button type="button" id="rPrev">\u2039 \u4E0A\u4E00\u9801</button>';
+    html += '<div class="mid"><div class="pages" id="rPageInfo"></div>';
+    html += '<div class="hint" id="rHint"></div></div>';
+    html += '<button type="button" id="rNext">\u4E0B\u4E00\u9801 \u203A</button>';
+    html += "</div></footer>";
+    html += '<div id="rDrawer" class="drawer hidden" role="dialog" aria-label="\u76EE\u9304\u8207\u66F8\u7C64">';
+    html += '<button type="button" id="rDrawerBackdrop" class="drawer-backdrop" aria-label="\u95DC\u9589\u76EE\u9304"></button>';
+    html += '<section class="drawer-panel"><div class="drawer-head">';
+    html += '<button type="button" id="rTabToc" class="drawer-tab">\u76EE\u9304</button>';
+    html += '<button type="button" id="rTabMarks" class="drawer-tab">\u66F8\u7C64</button>';
+    html += '<span style="flex:1"></span>';
+    html += '<button type="button" id="rDrawerClose" class="drawer-close" aria-label="\u95DC\u9589">\u2715</button>';
+    html += '</div><div class="drawer-list" id="rDrawerList"></div></section></div>';
+    html += "</div>";
+    root.innerHTML = html;
+    const titleEl = byId("rTitle");
+    if (titleEl)
+      titleEl.textContent = r.book.title;
+    byId("rBack")?.addEventListener("click", () => {
+      flushProgress();
+      showLibrary();
+    });
+    byId("rTocBtn")?.addEventListener("click", () => {
+      r.drawerTab = "toc";
+      setDrawerOpen(!r.drawerOpen);
+    });
+    byId("rMarkBtn")?.addEventListener("click", () => addBookmark());
+    byId("rSettingsBtn")?.addEventListener("click", () => {
+      r.panelOpen = !r.panelOpen;
+      byId("rSettings")?.classList.toggle("hidden", !r.panelOpen);
+      r.animate = !1;
+      requestAnimationFrame(() => measure());
+    });
+    byId("rPrev")?.addEventListener("click", () => prevPage());
+    byId("rNext")?.addEventListener("click", () => nextPage());
+    byId("rDrawerBackdrop")?.addEventListener("click", () => setDrawerOpen(!1));
+    byId("rDrawerClose")?.addEventListener("click", () => setDrawerOpen(!1));
+    byId("rTabToc")?.addEventListener("click", () => {
+      r.drawerTab = "toc";
+      renderDrawer();
+    });
+    byId("rTabMarks")?.addEventListener("click", () => {
+      r.drawerTab = "marks";
+      renderDrawer();
+    });
+    const main = byId("rMain");
+    main?.addEventListener("click", (e) => {
+      const target = e.target, goto = target.closest("a[data-goto]");
+      if (goto) {
+        e.preventDefault();
+        const idx = Number(goto.getAttribute("data-goto"));
+        if (Number.isFinite(idx))
+          goChapter(idx, 0);
+        return;
+      }
+      if (target.closest("a"))
+        return;
+      const rect = main.getBoundingClientRect();
+      if (e.clientX - rect.left < rect.width * 0.35)
+        prevPage();
+      else
+        nextPage();
+    });
+    main?.addEventListener("load", (e) => {
+      if (e.target.tagName === "IMG")
+        measure();
+    }, !0);
+    bindSettingsControls();
+    applyTheme();
+    updateReaderLabels();
+  }
+  function bindSettingsControls() {
+    const update = (patch, remeasure) => {
+      settings = sanitizeSettings({ ...settings, ...patch });
+      persistSettings();
+      applyTheme();
+      const r = reader;
+      if (r)
+        r.animate = !1;
+      if (remeasure)
+        measure();
+    };
+    byId("fontMinus")?.addEventListener("click", () => update({ fontSize: settings.fontSize - 1 }, !0));
+    byId("fontPlus")?.addEventListener("click", () => update({ fontSize: settings.fontSize + 1 }, !0));
+    byId("lineMinus")?.addEventListener("click", () => update({ lineHeight: Math.round((settings.lineHeight - 0.1) * 10) / 10 }, !0));
+    byId("linePlus")?.addEventListener("click", () => update({ lineHeight: Math.round((settings.lineHeight + 0.1) * 10) / 10 }, !0));
+    root.querySelectorAll("[data-theme]").forEach((el) => {
+      el.addEventListener("click", () => update({ theme: el.getAttribute("data-theme") ?? "day" }, !1));
+    });
+    root.querySelectorAll("[data-font]").forEach((el) => {
+      el.addEventListener("click", () => update({ font: el.getAttribute("data-font") ?? "serif" }, !0));
+    });
+    root.querySelectorAll("[data-para]").forEach((el) => {
+      el.addEventListener("click", () => {
+        settings = sanitizeSettings({
+          ...settings,
+          hideParaNumbers: el.getAttribute("data-para") === "hide"
+        });
+        persistSettings();
+        applyTheme();
+        renderChapter();
+      });
+    });
+  }
+  function applyTheme() {
+    const theme = THEMES[settings.theme] ?? THEMES.day, readerRoot = byId("readerRoot");
+    if (readerRoot) {
+      readerRoot.style.setProperty("--rbg", theme.bg);
+      readerRoot.style.setProperty("--rtext", theme.text);
+      readerRoot.style.setProperty("--rdim", theme.dim);
+      readerRoot.style.setProperty("--rbar", theme.bar);
+    }
+    document.body.style.background = theme.bg;
+    const article = byId("rArticle");
+    if (article) {
+      article.style.fontFamily = FONTS[settings.font] ?? FONTS.serif;
+      article.style.fontSize = settings.fontSize + "px";
+      article.style.lineHeight = String(settings.lineHeight);
+      const titleEl = article.querySelector(".chapter-title");
+      if (titleEl)
+        titleEl.style.fontSize = settings.fontSize + 4 + "px";
+    }
+    const fontSizeVal = byId("fontSizeVal");
+    if (fontSizeVal)
+      fontSizeVal.textContent = String(settings.fontSize);
+    const lineHeightVal = byId("lineHeightVal");
+    if (lineHeightVal)
+      lineHeightVal.textContent = settings.lineHeight.toFixed(1);
+    root.querySelectorAll("[data-theme]").forEach((el) => {
+      const key = el.getAttribute("data-theme") ?? "", th = THEMES[key];
+      if (!th)
+        return;
+      const btn = el;
+      btn.style.background = th.bg;
+      btn.style.color = th.text;
+      btn.style.outline = settings.theme === key ? "2px solid #c8402a" : "1px solid rgba(128,128,128,.4)";
+      btn.setAttribute("aria-pressed", settings.theme === key ? "true" : "false");
+    });
+    root.querySelectorAll("[data-font]").forEach((el) => {
+      const key = el.getAttribute("data-font") ?? "", btn = el;
+      btn.style.fontFamily = FONTS[key] ?? "";
+      btn.style.outline = settings.font === key ? "2px solid #c8402a" : "1px solid rgba(128,128,128,.4)";
+      btn.setAttribute("aria-pressed", settings.font === key ? "true" : "false");
+    });
+    root.querySelectorAll("[data-para]").forEach((el) => {
+      const hide = el.getAttribute("data-para") === "hide", btn = el;
+      btn.style.outline = settings.hideParaNumbers === hide ? "2px solid #c8402a" : "1px solid rgba(128,128,128,.4)";
+      btn.setAttribute("aria-pressed", settings.hideParaNumbers === hide ? "true" : "false");
+    });
+  }
+  function showNotice(text) {
+    const r = reader, el = byId("rNotice");
+    if (!el)
+      return;
+    el.textContent = text;
+    el.classList.remove("hidden");
+    if (r) {
+      if (r.noticeTimer)
+        clearTimeout(r.noticeTimer);
+      r.noticeTimer = setTimeout(() => el.classList.add("hidden"), 2000);
+    }
+  }
+  function updateReaderLabels() {
+    const r = reader;
+    if (!r)
+      return;
+    const chapterTitle = r.book.toc[r.chapterIdx] ?? "", overall = r.book.chapterCount > 0 ? Math.min(100, Math.round((r.chapterIdx + r.ratio) / r.book.chapterCount * 100)) : 0, info = byId("rChapterInfo");
+    if (info)
+      info.textContent = chapterTitle + " \xB7 \u7B2C " + (r.page + 1) + " / " + r.pageCount + " \u9801 \xB7 " + overall + "%";
+    const fill = byId("rProgressFill");
+    if (fill)
+      fill.style.width = overall + "%";
+    const pageInfo = byId("rPageInfo");
+    if (pageInfo)
+      pageInfo.textContent = "\u7B2C " + (r.page + 1) + " / " + r.pageCount + " \u9801 \xB7 \u7B2C " + (r.chapterIdx + 1) + " / " + r.book.chapterCount + " \u7AE0";
+    const isFirst = r.chapterIdx === 0 && r.page === 0, isLast = r.chapterIdx >= r.book.chapterCount - 1 && r.page >= r.pageCount - 1, prev = byId("rPrev"), next = byId("rNext");
+    if (prev) {
+      prev.disabled = !r.measured || isFirst;
+      prev.textContent = "\u2039 " + (r.page > 0 ? "\u4E0A\u4E00\u9801" : "\u4E0A\u4E00\u7AE0");
+    }
+    if (next) {
+      next.disabled = !r.measured || isLast;
+      next.textContent = (r.page < r.pageCount - 1 ? "\u4E0B\u4E00\u9801" : "\u4E0B\u4E00\u7AE0") + " \u203A";
+    }
+    const hint = byId("rHint");
+    if (hint)
+      hint.textContent = isLast && r.measured ? "\u5168\u66F8\u5B8C" : "\u9EDE\u5DE6\u908A\u4E0A\u4E00\u9801 \xB7 \u9EDE\u53F3\u908A\u4E0B\u4E00\u9801";
+  }
+  function measure() {
+    const r = reader;
+    if (!r || view !== "reader")
+      return;
+    const clip = byId("rClip"), article = byId("rArticle");
+    if (!clip || !article)
+      return;
+    const w = clip.clientWidth;
+    if (w <= 0)
+      return;
+    article.style.width = w + "px";
+    article.style.columnWidth = w + "px";
+    r.pageCount = Math.max(1, Math.round(article.scrollWidth / w));
+    r.page = r.pageCount > 1 ? clamp(Math.round(r.ratio * (r.pageCount - 1)), 0, r.pageCount - 1) : 0;
+    article.style.transitionProperty = r.animate ? "" : "none";
+    article.style.transform = "translateX(" + -r.page * w + "px)";
+    article.style.opacity = "1";
+    r.measured = !0;
+    byId("rLoading")?.classList.add("hidden");
+    updateReaderLabels();
+  }
+  async function renderChapter() {
+    const r = reader;
+    if (!r)
+      return;
+    const token = ++r.token;
+    r.measured = !1;
+    const article = byId("rArticle");
+    if (article)
+      article.style.opacity = "0";
+    byId("rLoading")?.classList.remove("hidden");
+    updateReaderLabels();
+    let chapter = r.cache.get(r.chapterIdx);
+    if (!chapter) {
+      const loaded = await getChapterData(r.book.id, r.chapterIdx).catch(() => null);
+      if (reader !== r || token !== r.token)
+        return;
+      if (loaded) {
+        chapter = loaded;
+        r.cache.set(r.chapterIdx, loaded);
+      }
+    }
+    if (!article || reader !== r || token !== r.token)
+      return;
+    const title = chapter?.title ?? r.book.toc[r.chapterIdx] ?? "";
+    let bodyHtml;
+    if (!chapter)
+      bodyHtml = "<p>\u9019\u4E00\u7AE0\u8B80\u53D6\u5931\u6557\uFF0C\u8ACB\u56DE\u66F8\u5EAB\u91CD\u958B\u9019\u672C\u66F8\u3002</p>";
+    else {
+      const key = r.chapterIdx + ":" + (settings.hideParaNumbers ? "h" : "s"), cachedHtml = r.htmlCache.get(key);
+      if (cachedHtml !== void 0)
+        bodyHtml = cachedHtml;
+      else {
+        bodyHtml = settings.hideParaNumbers ? hideTrailingParaNumbers(chapter.html) : chapter.html;
+        r.htmlCache.set(key, bodyHtml);
+      }
+    }
+    article.innerHTML = '<h2 class="chapter-title" style="font-size:' + (settings.fontSize + 4) + 'px"></h2><div class="reader-body"></div>';
+    const titleEl = article.querySelector(".chapter-title");
+    if (titleEl)
+      titleEl.textContent = title;
+    const bodyEl = article.querySelector(".reader-body");
+    if (bodyEl)
+      bodyEl.innerHTML = bodyHtml;
+    applyTheme();
+    r.animate = !1;
+    requestAnimationFrame(() => measure());
+    setTimeout(() => {
+      if (reader === r && token === r.token)
+        measure();
+    }, 400);
+    prefetchNeighbors();
+  }
+  function prefetchNeighbors() {
+    const r = reader;
+    if (!r)
+      return;
+    for (const idx of [r.chapterIdx + 1, r.chapterIdx - 1]) {
+      if (idx < 0 || idx >= r.book.chapterCount || r.cache.has(idx))
+        continue;
+      getChapterData(r.book.id, idx).then((chapter) => {
+        if (chapter && reader === r)
+          r.cache.set(idx, chapter);
+      }).catch(() => {
+        return;
+      });
+    }
+  }
+  function saveProgress() {
+    const r = reader;
+    if (!r)
+      return;
+    r.book.progressChapter = r.chapterIdx;
+    r.book.progressRatio = r.ratio;
+    r.book.lastReadAt = Date.now();
+    if (r.saveTimer)
+      clearTimeout(r.saveTimer);
+    r.saveTimer = setTimeout(() => {
+      putBook(r.book).catch(() => {
+        return;
+      });
+    }, 400);
+  }
+  function flushProgress() {
+    const r = reader;
+    if (!r)
+      return;
+    if (r.saveTimer) {
+      clearTimeout(r.saveTimer);
+      r.saveTimer = null;
+    }
+    r.book.progressChapter = r.chapterIdx;
+    r.book.progressRatio = r.ratio;
+    r.book.lastReadAt = Date.now();
+    putBook(r.book).catch(() => {
+      return;
+    });
+  }
+  async function goChapter(idx, ratio) {
+    const r = reader;
+    if (!r)
+      return;
+    r.chapterIdx = clamp(idx, 0, Math.max(0, r.book.chapterCount - 1));
+    r.ratio = clamp(ratio, 0, 1);
+    r.page = 0;
+    r.pageCount = 1;
+    setDrawerOpen(!1);
+    saveProgress();
+    await renderChapter();
+  }
+  function turnToPage(p) {
+    const r = reader;
+    if (!r)
+      return;
+    const clip = byId("rClip"), article = byId("rArticle");
+    if (!clip || !article)
+      return;
+    r.animate = !0;
+    r.page = p;
+    r.ratio = r.pageCount > 1 ? p / (r.pageCount - 1) : 0;
+    article.style.transitionProperty = "";
+    article.style.transform = "translateX(" + -r.page * clip.clientWidth + "px)";
+    saveProgress();
+    updateReaderLabels();
+    prefetchNeighbors();
+  }
+  function nextPage() {
+    const r = reader;
+    if (!r || !r.measured)
+      return;
+    if (r.page < r.pageCount - 1)
+      turnToPage(r.page + 1);
+    else if (r.chapterIdx < r.book.chapterCount - 1)
+      goChapter(r.chapterIdx + 1, 0);
+  }
+  function prevPage() {
+    const r = reader;
+    if (!r || !r.measured)
+      return;
+    if (r.page > 0)
+      turnToPage(r.page - 1);
+    else if (r.chapterIdx > 0)
+      goChapter(r.chapterIdx - 1, 1);
+  }
+  function addBookmark() {
+    const r = reader;
+    if (!r)
+      return;
+    r.book.bookmarks = [
+      ...r.book.bookmarks,
+      {
+        id: newId(),
+        chapterIdx: r.chapterIdx,
+        ratio: r.ratio,
+        label: r.book.toc[r.chapterIdx] ?? "",
+        createdAt: Date.now()
+      }
+    ].sort((a, b) => a.chapterIdx - b.chapterIdx || a.ratio - b.ratio);
+    putBook(r.book).catch(() => {
+      return;
+    });
+    showNotice("\u66F8\u7C64\u5DF2\u52A0\u5165");
+    if (r.drawerOpen && r.drawerTab === "marks")
+      renderDrawer();
+  }
+  function setDrawerOpen(open) {
+    const r = reader;
+    if (!r)
+      return;
+    r.drawerOpen = open;
+    byId("rDrawer")?.classList.toggle("hidden", !open);
+    if (open)
+      renderDrawer();
+  }
+  function renderDrawer() {
+    const r = reader, list = byId("rDrawerList");
+    if (!r || !list)
+      return;
+    byId("rTabToc")?.classList.toggle("active", r.drawerTab === "toc");
+    const marksTab = byId("rTabMarks");
+    marksTab?.classList.toggle("active", r.drawerTab === "marks");
+    if (marksTab)
+      marksTab.textContent = "\u66F8\u7C64\uFF08" + r.book.bookmarks.length + "\uFF09";
+    if (r.drawerTab === "toc") {
+      list.innerHTML = r.book.toc.map((title, i) => '<button type="button" class="toc-item' + (i === r.chapterIdx ? " current" : "") + '" data-toc="' + i + '">' + esc(title || "\u7B2C " + (i + 1) + " \u7AE0") + "</button>").join("");
+      list.querySelectorAll("[data-toc]").forEach((el) => {
+        el.addEventListener("click", () => {
+          goChapter(Number(el.getAttribute("data-toc")), 0);
+        });
+      });
+      const current = list.querySelector(".toc-item.current");
+      if (current)
+        current.scrollIntoView({ block: "center" });
+      return;
+    }
+    if (r.book.bookmarks.length === 0) {
+      list.innerHTML = '<p class="drawer-empty">\u9084\u6C92\u6709\u66F8\u7C64\u3002\u8B80\u5230\u60F3\u8A18\u4F4F\u7684\u5730\u65B9\uFF0C\u9EDE\u4E0A\u65B9\u300C\u66F8\u7C64\uFF0B\u300D\u3002</p>';
+      return;
+    }
+    list.innerHTML = r.book.bookmarks.map((mark) => '<div class="mark-row"><button type="button" class="mark-main" data-mark="' + esc(mark.id) + '"><span class="label">' + esc(mark.label || "\u7B2C " + (mark.chapterIdx + 1) + " \u7AE0") + '</span><span class="sub">\u7B2C ' + (mark.chapterIdx + 1) + " \u7AE0 \xB7 " + Math.round(mark.ratio * 100) + '%</span></button><button type="button" class="mark-del" data-mark-del="' + esc(mark.id) + '" aria-label="\u522A\u9664\u66F8\u7C64 ' + esc(mark.label) + '">\u522A\u9664</button></div>').join("");
+    list.querySelectorAll("[data-mark]").forEach((el) => {
+      el.addEventListener("click", () => {
+        const mark = r.book.bookmarks.find((m) => m.id === el.getAttribute("data-mark"));
+        if (mark)
+          goChapter(mark.chapterIdx, mark.ratio);
+      });
+    });
+    list.querySelectorAll("[data-mark-del]").forEach((el) => {
+      el.addEventListener("click", () => {
+        r.book.bookmarks = r.book.bookmarks.filter((m) => m.id !== el.getAttribute("data-mark-del"));
+        putBook(r.book).catch(() => {
+          return;
+        });
+        renderDrawer();
+      });
+    });
+  }
+  document.addEventListener("keydown", (e) => {
+    if (view !== "reader" || !reader || reader.drawerOpen)
+      return;
+    const target = e.target;
+    if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA"))
+      return;
+    if (e.key === "ArrowRight" || e.key === "PageDown") {
+      e.preventDefault();
+      nextPage();
+    } else if (e.key === "ArrowLeft" || e.key === "PageUp") {
+      e.preventDefault();
+      prevPage();
+    }
+  });
+  window.addEventListener("resize", () => {
+    if (reader)
+      reader.animate = !1;
+    measure();
+  });
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden")
+      flushProgress();
+  });
+  window.addEventListener("beforeunload", () => flushProgress());
+  (async () => {
+    storageOk = await openStorage();
+    if (!settingsFromLocal) {
+      const raw = await getMeta("settings");
+      if (raw)
+        try {
+          settings = sanitizeSettings(JSON.parse(raw));
+        } catch {}
+    }
+    if (!convertFromLocal) {
+      const raw = await getMeta("convert");
+      if (raw !== null)
+        convertOn = raw !== "off";
+    }
+    await showLibrary();
+  })();
+})();</script>
+<div id="pwaInstall"><button type="button" id="pwaInstallBtn">安裝到主畫面</button><button type="button" class="x" id="pwaInstallX" aria-label="關閉安裝提示">✕</button></div>
+<script>
+(function(){
+  if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
+    window.addEventListener("load", function(){ navigator.serviceWorker.register("sw.js").catch(function(){}); });
+  }
+  var deferred = null;
+  var bar = document.getElementById("pwaInstall");
+  window.addEventListener("beforeinstallprompt", function(e){
+    e.preventDefault(); deferred = e;
+    try { if (localStorage.getItem("epub-pwa-install-dismissed") === "1") return; } catch(_){}
+    bar.style.display = "flex";
+  });
+  document.getElementById("pwaInstallBtn").addEventListener("click", function(){
+    bar.style.display = "none";
+    if (deferred) { deferred.prompt(); deferred = null; }
+  });
+  document.getElementById("pwaInstallX").addEventListener("click", function(){
+    bar.style.display = "none";
+    try { localStorage.setItem("epub-pwa-install-dismissed", "1"); } catch(_){}
+  });
+  window.addEventListener("appinstalled", function(){ bar.style.display = "none"; });
+})();
+</script>
+</body>
+</html>
