@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>EPUB電子書閱讀器</title>
-<meta name="description" content="EPUB 電子書閱讀器：上傳 EPUB、簡體轉台灣繁體、一頁呈現、無折痕翻頁/輕量滑頁可切換並可拖曳翻頁，書庫與進度存在本機，可離線使用。">
+<meta name="description" content="EPUB 電子書閱讀器：上傳 EPUB、簡體轉台灣繁體、一頁呈現、無折痕翻頁、上傳安全檢測與✓安全標章，書庫與進度存在本機，可離線使用。">
 <meta name="theme-color" content="#16211d">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
@@ -66,6 +66,18 @@ button:disabled{opacity:.45;cursor:default}
 .btn-ghost{flex-shrink:0;border-radius:999px;padding:6px 12px;font-size:12px;background:#2a3d34;color:#b9c4ba;min-height:36px}
 .btn-danger{flex-shrink:0;border-radius:999px;padding:6px 12px;font-size:12px;font-weight:600;background:#c8402a;color:#fff7ea;min-height:36px}
 .lib-foot{margin-top:24px;text-align:center;font-size:12px;line-height:1.7;color:#71816f}
+.sec-note{margin:12px 2px 0;font-size:12px;line-height:1.8;color:#93a398}
+.sec-badge{display:inline-flex;align-items:center;border-radius:999px;padding:2px 8px;font-size:11px;font-weight:700;margin-top:5px;white-space:nowrap}
+.sec-safe{background:#1e4630;color:#8fe3ae;border:1px solid #2e7d4f}
+.sec-warn{background:#4a3d14;color:#f2d57e;border:1px solid #a8842a}
+.sec-none{background:#2a3d34;color:#93a398;border:1px solid #3a4f44}
+.sec-modal{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(0,0,0,.55)}
+.sec-box{background:#2c2a1c;color:#f7f1e3;border:1px solid #a8842a;border-radius:20px;padding:20px;max-width:520px;width:100%;max-height:85dvh;overflow:auto;box-shadow:0 16px 48px rgba(0,0,0,.45)}
+.sec-box h2{margin:0 0 10px;font-size:18px;color:#f2d57e}
+.sec-box p{margin:0;font-size:14px;line-height:1.7}
+.sec-box ul{margin:12px 0 0;padding-left:20px;font-size:14px;line-height:1.8;color:#e8dcb8}
+.sec-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:18px}
+.sec-actions .btn-ghost,.sec-actions .btn-danger{min-height:44px;padding:10px 18px;font-size:14px}
 .reader{position:relative;display:flex;flex-direction:column;height:100dvh;background:var(--rbg);color:var(--rtext);overflow:hidden}
 .r-header{flex-shrink:0;background:var(--rbar);padding-top:env(safe-area-inset-top)}
 .r-bar{max-width:768px;margin:0 auto;display:flex;align-items:center;gap:4px;padding:6px 8px}
@@ -418,6 +430,7 @@ button:disabled{opacity:.45;cursor:default}
     view;
     bytes;
     entries = new Map;
+    allEntries = [];
     constructor(buffer) {
       this.bytes = new Uint8Array(buffer);
       this.view = new DataView(buffer);
@@ -442,17 +455,24 @@ button:disabled{opacity:.45;cursor:default}
       for (let n = 0;n < count; n++) {
         if (offset + 46 > len || this.view.getUint32(offset, !0) !== 33639248)
           throw Error("EPUB \u76EE\u9304\u640D\u58DE\uFF0C\u7121\u6CD5\u8B80\u53D6");
-        const method = this.view.getUint16(offset + 10, !0), compressedSize = this.view.getUint32(offset + 20, !0), uncompressedSize = this.view.getUint32(offset + 24, !0), nameLen = this.view.getUint16(offset + 28, !0), extraLen = this.view.getUint16(offset + 30, !0), commentLen = this.view.getUint16(offset + 32, !0), localOffset = this.view.getUint32(offset + 42, !0), name = decoder.decode(this.bytes.subarray(offset + 46, offset + 46 + nameLen));
+        const flags = this.view.getUint16(offset + 8, !0), versionMadeBy = this.view.getUint16(offset + 4, !0), externalAttrs = this.view.getUint32(offset + 38, !0), method = this.view.getUint16(offset + 10, !0), compressedSize = this.view.getUint32(offset + 20, !0), uncompressedSize = this.view.getUint32(offset + 24, !0), nameLen = this.view.getUint16(offset + 28, !0), extraLen = this.view.getUint16(offset + 30, !0), commentLen = this.view.getUint16(offset + 32, !0), localOffset = this.view.getUint32(offset + 42, !0), name = decoder.decode(this.bytes.subarray(offset + 46, offset + 46 + nameLen));
         if (compressedSize === 4294967295 || uncompressedSize === 4294967295)
           throw Error("\u9019\u672C EPUB \u542B ZIP64 \u9805\u76EE\uFF0C\u6A94\u6848\u592A\u5927\uFF0C\u7121\u6CD5\u5728\u700F\u89BD\u5668\u89E3\u58D3");
-        if (!name.endsWith("/"))
-          this.entries.set(normalizePath(name), {
+        if (!name.endsWith("/")) {
+          const entry = {
             name: normalizePath(name),
+            rawName: name,
+            flags,
+            versionMadeBy,
+            externalAttrs,
             method,
             compressedSize,
             uncompressedSize,
             localOffset
-          });
+          };
+          this.allEntries.push(entry);
+          this.entries.set(entry.name, entry);
+        }
         offset += 46 + nameLen + extraLen + commentLen;
       }
     }
@@ -614,11 +634,208 @@ button:disabled{opacity:.45;cursor:default}
     };
     return Array.from(body.childNodes).map(serialize).join("");
   }
-  async function parseEpub(file, onProgress) {
+  // === v11 安全檢測 start ===
+  // 上傳時檢測：結構、腳本、外連資源、解壓異常、隱藏可執行內容。
+  // 通過=safe（✓ 安全標章）；疑慮=warn（黃色警告，由使用者決定）；
+  // 明顯惡意=block（擋下不匯入）。只讀取、不執行書內任何內容。
+  const SEC_EXEC_EXTS = new Set(["exe","dll","com","scr","msi","msp","bat","cmd","sh","bash","zsh","ps1","vbs","vbe","jse","wsf","wsh","hta","jar","class","dex","apk","ipa","dmg","pkg","deb","rpm","so","dylib","bin","run","app","msc","cpl","ocx","sys","drv","pif","lnk","url","reg","gadget"]);
+  const SEC_SCRIPT_EXTS = new Set(["js","mjs","cjs","wasm","php","asp","aspx","jsp","py","rb","pl","cgi","jsx","tsx"]);
+  const SEC_ARCHIVE_EXTS = new Set(["zip","rar","7z","tar","gz","tgz","bz2","xz","epub","war","iso"]);
+  const SEC_KNOWN_EXTS = new Set(["xhtml","html","htm","xml","opf","ncx","css","jpg","jpeg","png","gif","svg","webp","avif","bmp","tif","tiff","ico","cur","ttf","otf","woff","woff2","eot","mp3","mp4","m4a","m4v","ogg","oga","ogv","wav","webm","flac","aac","opus","smil","txt","json","md","plist"]);
+  const SEC_TEXT_EXTS = new Set(["xhtml","html","htm","xml","css","svg","ncx","opf"]);
+  function secExt(name) {
+    const base = (name.split("/").pop() ?? "").toLowerCase(), i = base.lastIndexOf(".");
+    return i > 0 ? base.slice(i + 1) : "";
+  }
+  function secSample(list) {
+    return list.slice(0, 3).join("、") + (list.length > 3 ? " 等 " + list.length + " 個" : "");
+  }
+  function secIgnored(name) {
+    const lower = name.toLowerCase(), base = lower.split("/").pop() ?? "";
+    return lower.startsWith("__macosx/") || base === ".ds_store" || base === "thumbs.db" || base === "desktop.ini" || base.startsWith("._");
+  }
+  async function secPeek(zip, entry, count) {
+    // 只讀每個項目開頭幾個位元組判讀檔頭，不完整解壓。
+    const off = entry.localOffset;
+    if (off + 30 > zip.bytes.length || zip.view.getUint32(off, true) !== 67324752) return null;
+    const nameLen = zip.view.getUint16(off + 26, true), extraLen = zip.view.getUint16(off + 28, true);
+    const dataStart = off + 30 + nameLen + extraLen;
+    const compressed = zip.bytes.subarray(dataStart, dataStart + entry.compressedSize);
+    if (entry.method === 0) return compressed.subarray(0, count);
+    if (entry.method !== 8 || typeof DecompressionStream === "undefined") return null;
+    const stream = new Blob([compressed]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+    const reader = stream.getReader();
+    try {
+      const first = await reader.read();
+      return first.value ? first.value.subarray(0, count) : new Uint8Array(0);
+    } finally {
+      try { await reader.cancel(); } catch {}
+    }
+  }
+  function secMagicKind(head) {
+    if (!head || head.length < 2) return "";
+    const b = [...head], hex = b.map((x) => x.toString(16).padStart(2, "0")).join("");
+    if (hex.startsWith("4d5a")) return "exec"; // PE / DOS (MZ)
+    if (hex.startsWith("7f454c46")) return "exec"; // ELF
+    if (/^(feedface|feedfacf|cefaedfe|cffaedfe|cafebabe)/.test(hex)) return "exec"; // Mach-O / Java
+    if (hex.startsWith("504b0304") || hex.startsWith("52617221") || hex.startsWith("377abcaf") || hex.startsWith("1f8b")) return "archive";
+    if (hex.startsWith("25504446")) return "pdf"; // %PDF
+    if (hex.startsWith("2321")) return "shebang"; // #!
+    return "";
+  }
+  async function scanEpubSecurity(file, onProgress) {
+    const block = [], warn = [], checkedAt = Date.now();
+    const done = (zip) => ({
+      level: block.length ? "block" : warn.length ? "warn" : "safe",
+      reasons: [...block, ...warn], blockReasons: block, warnReasons: warn,
+      zip: zip ?? null, checkedAt
+    });
+    if (file.size > MAX_FILE_BYTES) block.push("檔案超過 120MB，無法在瀏覽器安全解壓");
+    if (!/\.epub$/i.test(file.name ?? "")) warn.push("副檔名不是 .epub");
+    let zip;
+    try {
+      zip = new ZipReader(await file.arrayBuffer());
+    } catch (e) {
+      block.push("結構檢測失敗：" + (e instanceof Error ? e.message : "不是有效的 EPUB（ZIP）檔案"));
+      return done(null);
+    }
+    const entries = zip.allEntries ?? [...zip.entries.values()];
+    if (entries.length === 0) block.push("壓縮包內沒有任何檔案");
+    if (entries.length > 20000) block.push("檔案數量異常多（" + entries.length + " 個）");
+    else if (entries.length > 5000) warn.push("檔案數量很多（" + entries.length + " 個）");
+    const seen = new Map();
+    for (const e of entries) seen.set(e.name, (seen.get(e.name) ?? 0) + 1);
+    const dupes = [...seen.entries()].filter(([, n]) => n > 1).map(([n]) => n);
+    if (dupes.length) warn.push("有重複檔名（內容可能被覆蓋混淆）：" + secSample(dupes));
+    let totalUncomp = 0;
+    const execFiles = [], scriptFiles = [], archiveFiles = [], unknownFiles = [];
+    const traversal = [], symlinks = [], encrypted = [], badMethod = [], huge = [], spoofNames = [];
+    for (const e of entries) {
+      totalUncomp += e.uncompressedSize;
+      const raw = e.rawName ?? e.name, ext = secExt(e.name);
+      if (raw.startsWith("/") || /^[a-z]:/i.test(raw) || raw.split(/[\\/]/).includes("..")) traversal.push(raw);
+      if (/[\u202a-\u202e\u2066-\u2069]/.test(raw)) spoofNames.push(raw);
+      if ((e.flags & 1) !== 0) encrypted.push(e.name);
+      if (e.method !== 0 && e.method !== 8) badMethod.push(e.name);
+      if ((e.versionMadeBy >> 8) === 3 && (((e.externalAttrs >>> 16) & 0o170000) === 0o120000)) symlinks.push(e.name);
+      if (e.uncompressedSize > MAX_ENTRY_BYTES) huge.push(e.name);
+      if (secIgnored(e.name)) continue;
+      const parts = (e.name.split("/").pop() ?? "").toLowerCase().split(".");
+      const innerExt = parts.length > 2 ? parts[parts.length - 2] : "";
+      if (SEC_EXEC_EXTS.has(ext) || SEC_EXEC_EXTS.has(innerExt)) execFiles.push(e.name);
+      else if (SEC_SCRIPT_EXTS.has(ext)) scriptFiles.push(e.name);
+      else if (SEC_ARCHIVE_EXTS.has(ext)) archiveFiles.push(e.name);
+      else if (ext ? !SEC_KNOWN_EXTS.has(ext) : (e.name.split("/").pop() ?? "") !== "mimetype") unknownFiles.push(e.name);
+    }
+    if (traversal.length) block.push("含路徑穿越檔名（../ 或絕對路徑）：" + secSample(traversal));
+    if (symlinks.length) block.push("含符號連結（symlink）：" + secSample(symlinks));
+    if (execFiles.length) block.push("藏有可執行檔：" + secSample(execFiles));
+    if (encrypted.length) block.push("含加密項目，無法檢測與讀取：" + secSample(encrypted));
+    if (scriptFiles.length) warn.push("含腳本檔（閱讀器不會執行）：" + secSample(scriptFiles));
+    if (archiveFiles.length) warn.push("藏有壓縮檔：" + secSample(archiveFiles));
+    if (unknownFiles.length) warn.push("含不明類型檔案：" + secSample(unknownFiles));
+    if (spoofNames.length) warn.push("檔名含方向控制字元（可能偽裝副檔名）：" + secSample(spoofNames));
+    if (badMethod.length) warn.push("含不支援的壓縮方式：" + secSample(badMethod));
+    if (huge.length) warn.push("含超大單檔（超過 64MB）：" + secSample(huge));
+    const ratio = totalUncomp / Math.max(1, file.size);
+    if (totalUncomp > 512 * 1024 * 1024) block.push("解壓後總大小異常（約 " + Math.round(totalUncomp / 1048576) + "MB）");
+    else if (totalUncomp > 256 * 1024 * 1024) warn.push("解壓後總大小很大（約 " + Math.round(totalUncomp / 1048576) + "MB）");
+    if (ratio > 100 && totalUncomp > 50 * 1024 * 1024) block.push("壓縮比異常高（約 " + Math.round(ratio) + " 倍，疑似解壓炸彈）");
+    else if (ratio > 50 && totalUncomp > 20 * 1024 * 1024) warn.push("壓縮比偏高（約 " + Math.round(ratio) + " 倍）");
+    // 結構：container.xml / mimetype / OPF
+    if (onProgress) onProgress("安全檢測中…檢查 EPUB 結構");
+    if (!zip.has("META-INF/container.xml")) {
+      block.push("結構不完整：找不到 META-INF/container.xml，不是有效的 EPUB");
+    } else {
+      try {
+        const container = await zip.extractText("META-INF/container.xml");
+        const opfPath = container.match(/full-path\s*=\s*"([^"]+)"/)?.[1] ?? "";
+        if (!opfPath) block.push("結構不完整：container.xml 未指定書籍目錄（OPF）");
+        else if (/^[a-z][a-z0-9+.-]*:/i.test(opfPath) || opfPath.split(/[\\/]/).includes(".."))
+          block.push("書籍目錄（OPF）路徑異常：" + opfPath);
+        else if (!zip.has(normalizePath(opfPath))) block.push("結構不完整：找不到書籍目錄（OPF）" + opfPath);
+      } catch { block.push("結構檢測失敗：container.xml 無法讀取"); }
+    }
+    if (!zip.has("mimetype")) warn.push("缺少 mimetype 檔案（EPUB 結構不標準）");
+    else {
+      try {
+        const mt = (await zip.extractText("mimetype")).trim();
+        if (mt !== "application/epub+zip") warn.push("mimetype 內容異常：" + (mt.slice(0, 40) || "（空白）"));
+      } catch { warn.push("mimetype 無法讀取"); }
+    }
+    if (zip.has("META-INF/encryption.xml")) warn.push("含加密／DRM 設定（encryption.xml），部分內容可能無法讀取");
+    // 檔頭判讀：副檔名偽裝的隱藏可執行檔／壓縮檔
+    if (onProgress) onProgress("安全檢測中…檢查隱藏檔案");
+    const magicExec = [], magicArchive = [], magicPdf = [];
+    for (const e of entries.slice(0, 10000)) {
+      if (secIgnored(e.name) || e.uncompressedSize === 0) continue;
+      let kind = "";
+      try { kind = secMagicKind(await secPeek(zip, e, 8)); } catch { kind = ""; }
+      if (!kind) continue;
+      const ext = secExt(e.name);
+      if (kind === "exec" && !SEC_EXEC_EXTS.has(ext)) magicExec.push(e.name);
+      else if (kind === "shebang" && !SEC_TEXT_EXTS.has(ext) && ext !== "txt") magicExec.push(e.name);
+      else if (kind === "archive" && !SEC_ARCHIVE_EXTS.has(ext)) magicArchive.push(e.name);
+      else if (kind === "pdf" && ext !== "pdf") magicPdf.push(e.name);
+    }
+    if (magicExec.length) block.push("藏有偽裝副檔名的可執行內容：" + secSample(magicExec));
+    if (magicArchive.length) warn.push("藏有偽裝副檔名的壓縮內容：" + secSample(magicArchive));
+    if (magicPdf.length) warn.push("藏有偽裝副檔名的 PDF：" + secSample(magicPdf));
+    // 內容掃描：腳本、事件處理、主動嵌入、自動載入的外連資源。
+    // 一般 <a href> 超連結不算外連資源（點了才開），不警告。
+    if (onProgress) onProgress("安全檢測中…掃描腳本與外連");
+    let scriptTags = 0, eventAttrs = 0, badUris = 0, activeEmbeds = 0, extResources = 0;
+    let scannedBytes = 0, skippedText = 0, unreadableText = 0;
+    const resourceTags = new Set(["img","script","link","iframe","audio","video","source","embed","object","image","input","track"]);
+    for (const e of entries) {
+      if (!SEC_TEXT_EXTS.has(secExt(e.name))) continue;
+      if (e.uncompressedSize > 4 * 1024 * 1024 || scannedBytes > 64 * 1024 * 1024) { skippedText++; continue; }
+      let text;
+      try { text = await zip.extractText(e.name); } catch { unreadableText++; continue; }
+      scannedBytes += e.uncompressedSize;
+      if (secExt(e.name) === "css") {
+        if (/url\(\s*['"]?(?:https?:)?\/\//i.test(text) || /@import\s+(?:url\()?\s*['"]?(?:https?:)?\/\//i.test(text)) extResources++;
+        if (/expression\s*\(|javascript:/i.test(text)) badUris++;
+        continue;
+      }
+      if (secExt(e.name) === "opf" && /scripted|remote-resources/i.test(text)) scriptTags++;
+      for (const tag of text.match(/<[^>]{1,2000}>/g) ?? []) {
+        const lower = tag.toLowerCase();
+        const tagName = lower.match(/^<\s*([a-z][a-z0-9-]*)/)?.[1] ?? "";
+        if (tagName === "script") scriptTags++;
+        else if (["iframe","object","embed","form","base"].includes(tagName)) activeEmbeds++;
+        else if (tagName === "meta" && /http-equiv\s*=\s*["']?refresh/i.test(tag)) activeEmbeds++;
+        if (/\son[a-z]+\s*=/i.test(tag)) eventAttrs++;
+        const attr = tag.match(/\b(?:href|src|action|data|xlink:href)\s*=\s*["']([^"']*)["']/i)?.[1] ?? "";
+        if (/^\s*(?:javascript|vbscript|data\s*:\s*text\/html)/i.test(attr)) badUris++;
+        else if (resourceTags.has(tagName) && /^\s*(?:https?:)?\/\//i.test(attr)) extResources++;
+      }
+    }
+    if (scriptTags) warn.push("內容含腳本（" + scriptTags + " 處，閱讀器會移除、不執行）");
+    if (eventAttrs) warn.push("內容含事件處理屬性如 onclick（" + eventAttrs + " 處，閱讀器會移除）");
+    if (badUris) warn.push("含 javascript: 等危險連結（" + badUris + " 處，閱讀器會移除）");
+    if (activeEmbeds) warn.push("含 iframe／表單／自動跳轉等主動嵌入（" + activeEmbeds + " 處，閱讀器會移除）");
+    if (extResources) warn.push("含自動載入的外連資源（" + extResources + " 處，閱讀器不會載入）");
+    if (skippedText) warn.push("有 " + skippedText + " 個大型內容檔未完整掃描");
+    if (unreadableText) warn.push("有 " + unreadableText + " 個內容檔無法讀取檢測");
+    return done(zip);
+  }
+  function securityBadgeHtml(book) {
+    const s = book?.security;
+    if (!s || !s.level)
+      return '<span class="sec-badge sec-none" title="安全檢測上線前匯入的舊書，尚未檢測">○ 未檢測</span>';
+    if (s.level === "safe")
+      return '<span class="sec-badge sec-safe" title="上傳時通過結構、腳本、外連、解壓與隱藏可執行檔檢測">✓ 安全</span>';
+    if (s.level === "warn")
+      return '<span class="sec-badge sec-warn" title="' + esc((s.reasons ?? []).join("；") || "檢測有疑慮，已由你確認匯入") + '">⚠ 有疑慮</span>';
+    return '<span class="sec-badge sec-none">○ 未檢測</span>';
+  }
+  // === v11 安全檢測 end ===
+  async function parseEpub(file, onProgress, preZip) {
     if (file.size > MAX_FILE_BYTES)
       throw Error("\u6A94\u6848\u8D85\u904E 120MB\uFF0C\u7121\u6CD5\u5728\u700F\u89BD\u5668\u89E3\u58D3");
     onProgress("\u89E3\u58D3 EPUB \u4E2D\u2026");
-    const zip = new ZipReader(await file.arrayBuffer());
+    const zip = preZip ?? new ZipReader(await file.arrayBuffer());
     if (!zip.has("META-INF/container.xml"))
       throw Error("\u9019\u4E0D\u662F EPUB \u6A94\u6848\uFF08\u627E\u4E0D\u5230 META-INF/container.xml\uFF09");
     const opfPath = new DOMParser().parseFromString(await zip.extractText("META-INF/container.xml"), "application/xml").getElementsByTagName("rootfile")[0]?.getAttribute("full-path");
@@ -902,7 +1119,7 @@ button:disabled{opacity:.45;cursor:default}
       return html;
     }
   }
-  let books = [], covers = new Map, libStatus = "", libError = "", importing = !1, confirmDeleteId = null;
+  let books = [], covers = new Map, libStatus = "", libError = "", importing = !1, confirmDeleteId = null, pendingSecurity = null;
   function progressPercent(book) {
     if (book.chapterCount <= 0)
       return 0;
@@ -955,6 +1172,7 @@ button:disabled{opacity:.45;cursor:default}
     html += '<span class="t">\u4E0A\u50B3\u6642\u7C21\u9AD4\u8F49\u7E41\u9AD4</span>';
     html += '<span class="d">\u7C21\u9AD4 EPUB \u4E0A\u50B3\u5F8C\u81EA\u52D5\u8F49\u6210\u53F0\u7063\u7E41\u9AD4\u518D\u9032\u66F8\u5EAB\uFF1B\u5DF2\u662F\u7E41\u9AD4\u7684\u66F8\u53EF\u95DC\u9589\u3002</span>';
     html += '</span><input type="checkbox" id="convertToggle" aria-label="\u4E0A\u50B3\u6642\u7C21\u9AD4\u8F49\u7E41\u9AD4"' + (convertOn ? " checked" : "") + (importing ? " disabled" : "") + "></label>";
+    html += '<p class="sec-note">🛡 上傳安全檢測：通過顯示 <span class="sec-badge sec-safe">✓ 安全</span>；有疑慮會跳黃色警告由你決定；明顯惡意直接擋下。檢測前匯入的舊書顯示「○ 未檢測」。</p>';
     if (!storageOk)
       html += '<p role="alert" class="msg msg-warn">\u9019\u500B\u700F\u89BD\u5668\u4E0D\u652F\u63F4\u672C\u6A5F\u5132\u5B58\uFF08IndexedDB\uFF09\uFF0C\u66F8\u548C\u9032\u5EA6\u53EA\u4FDD\u7559\u5230\u95DC\u9589\u9801\u9762\u524D\u3002\u63DB\u7528 Chrome\u3001Edge \u6216 Safari \u958B\u555F\u9019\u500B\u6A94\u6848\uFF0C\u5C31\u80FD\u9577\u671F\u4FDD\u5B58\u3002</p>';
     html += '<p role="status" id="libStatus" class="msg msg-status' + (libStatus ? "" : " hidden") + '">' + esc(libStatus) + "</p>";
@@ -975,6 +1193,7 @@ button:disabled{opacity:.45;cursor:default}
       html += '<span class="meta">' + esc(continueBook.author || "\u4F5A\u540D") + " \xB7 \u7B2C " + (continueBook.progressChapter + 1) + " / " + continueBook.chapterCount + " \u7AE0</span>";
       html += '<span class="bar"><span style="width:' + progressPercent(continueBook) + '%"></span></span>';
       html += '<span class="pct">\u5DF2\u8B80 ' + progressPercent(continueBook) + "%</span>";
+      html += securityBadgeHtml(continueBook);
       html += "</span></button></section>";
     }
     if (books.length > 0) {
@@ -986,6 +1205,7 @@ button:disabled{opacity:.45;cursor:default}
         html += '<span style="flex:1;min-width:0">';
         html += '<span class="title">' + esc(book.title) + "</span>";
         html += '<span class="meta">' + esc(bookMeta(book)) + "</span>";
+        html += securityBadgeHtml(book);
         html += "</span></button>";
         if (confirmDeleteId === book.id) {
           html += '<button type="button" class="btn-danger" data-delete-confirm="' + esc(book.id) + '">\u78BA\u5B9A\u522A\u9664</button>';
@@ -996,7 +1216,16 @@ button:disabled{opacity:.45;cursor:default}
       }
       html += "</ul></section>";
     }
-    html += '<p class="lib-foot">\u96E2\u7DDA\u95B1\u8B80\u5668\uFF1A\u66F8\u3001\u9032\u5EA6\u548C\u66F8\u7C64\u90FD\u5B58\u5728\u9019\u53F0\u88DD\u7F6E\u7684\u700F\u89BD\u5668\u88E1\uFF0C\u65B7\u7DB2\u4E5F\u80FD\u770B\uFF1B\u63DB\u88DD\u7F6E\u6216\u6E05\u9664\u700F\u89BD\u5668\u8CC7\u6599\u5F8C\u9700\u91CD\u65B0\u532F\u5165 EPUB\u3002<br>\u95B1\u8B80\u5668\u4E00\u9801\u5448\u73FE\uFF0C\u9EDE\u53F3\u908A\u4E0B\u4E00\u9801\u3001\u5DE6\u908A\u4E0A\u4E00\u9801\u3002<br>EPUB\u95B1\u8B80\u5668 v10 \u7121\u6298\u75D5\u7FFB\u9801\u7248\uFF082026-12-28\uFF09</p>';
+    html += '<p class="lib-foot">\u96E2\u7DDA\u95B1\u8B80\u5668\uFF1A\u66F8\u3001\u9032\u5EA6\u548C\u66F8\u7C64\u90FD\u5B58\u5728\u9019\u53F0\u88DD\u7F6E\u7684\u700F\u89BD\u5668\u88E1\uFF0C\u65B7\u7DB2\u4E5F\u80FD\u770B\uFF1B\u63DB\u88DD\u7F6E\u6216\u6E05\u9664\u700F\u89BD\u5668\u8CC7\u6599\u5F8C\u9700\u91CD\u65B0\u532F\u5165 EPUB\u3002<br>\u95B1\u8B80\u5668\u4E00\u9801\u5448\u73FE\uFF0C\u9EDE\u53F3\u908A\u4E0B\u4E00\u9801\u3001\u5DE6\u908A\u4E0A\u4E00\u9801\u3002<br>EPUB\u95B1\u8B80\u5668 v11 \u5B89\u5168\u6AA2\u6E2C\u7248\uFF082026-12-29\uFF09</p>';
+    if (pendingSecurity) {
+      html += '<div class="sec-modal" role="alertdialog" aria-modal="true" aria-label="安全檢測警告"><div class="sec-box">';
+      html += "<h2>⚠ 安全檢測有疑慮</h2>";
+      html += "<p>《" + esc(pendingSecurity.file.name) + "》檢測發現以下疑慮。閱讀器會移除腳本與外連資源、不執行書內程式；是否仍要匯入，由你決定。</p><ul>";
+      for (const reason of pendingSecurity.scan.reasons)
+        html += "<li>" + esc(reason) + "</li>";
+      html += '</ul><div class="sec-actions"><button type="button" id="secCancelBtn" class="btn-ghost">取消匯入</button>';
+      html += '<button type="button" id="secContinueBtn" class="btn-danger">仍要匯入</button></div></div></div>';
+    }
     html += "</main></div>";
     root.innerHTML = html;
     const fileInput = byId("fileInput"), openPicker = () => {
@@ -1014,6 +1243,18 @@ button:disabled{opacity:.45;cursor:default}
     toggle?.addEventListener("change", () => {
       convertOn = toggle.checked;
       persistConvert();
+    });
+    byId("secCancelBtn")?.addEventListener("click", () => {
+      const name = pendingSecurity?.file.name ?? "";
+      pendingSecurity = null;
+      libStatus = "已取消匯入：" + name;
+      renderLibrary();
+    });
+    byId("secContinueBtn")?.addEventListener("click", () => {
+      const pending = pendingSecurity;
+      pendingSecurity = null;
+      if (pending)
+        proceedImport(pending.file, pending.scan);
     });
     root.querySelectorAll("[data-open]").forEach((el) => {
       el.addEventListener("click", () => {
@@ -1052,15 +1293,47 @@ button:disabled{opacity:.45;cursor:default}
     });
   }
   async function handleImport(file) {
-    if (importing)
+    if (importing || pendingSecurity)
       return;
     importing = !0;
     libError = "";
+    libStatus = "";
     renderLibrary();
-    setLibStatus("\u89E3\u58D3 EPUB \u4E2D\u2026");
+    setLibStatus("安全檢測中…檢查結構、腳本、外連與隱藏檔案");
+    let scan;
+    try {
+      scan = await scanEpubSecurity(file, (message) => setLibStatus(message));
+    } catch (e) {
+      importing = !1;
+      libStatus = "";
+      libError = "安全檢測失敗，已取消匯入：" + (e instanceof Error ? e.message : "未知錯誤");
+      renderLibrary();
+      return;
+    }
+    if (scan.level === "block") {
+      importing = !1;
+      libStatus = "";
+      libError = "⛔ 安全檢測未通過，已擋下匯入《" + file.name + "》：" + scan.reasons.join("；");
+      renderLibrary();
+      return;
+    }
+    if (scan.level === "warn") {
+      importing = !1;
+      libStatus = "";
+      pendingSecurity = { file, scan };
+      renderLibrary();
+      return;
+    }
+    await proceedImport(file, scan);
+  }
+  async function proceedImport(file, scan) {
+    importing = !0;
+    libError = "";
+    renderLibrary();
+    setLibStatus(scan.level === "safe" ? "✓ 安全檢測通過，解壓 EPUB 中…" : "已確認匯入有疑慮的檔案，解壓 EPUB 中…");
     let createdId = null;
     try {
-      const parsed = await parseEpub(file, (message) => setLibStatus(message));
+      const parsed = await parseEpub(file, (message) => setLibStatus(message), scan.zip);
       setLibStatus(convertOn ? "\u8F49\u63DB\u4E26\u5B58\u5165\u66F8\u5EAB\u4E2D\u2026" : "\u5B58\u5165\u66F8\u5EAB\u4E2D\u2026");
       const dataUrlByPath = new Map;
       for (const img of parsed.images)
@@ -1084,6 +1357,7 @@ button:disabled{opacity:.45;cursor:default}
         createdAt: Date.now(),
         lastReadAt: null,
         bookmarks: [],
+        security: { level: scan.level, reasons: scan.reasons, checkedAt: scan.checkedAt },
         toc: chapters.map((c) => c.title)
       };
       await putChapters(chapters);

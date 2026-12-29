@@ -1,8 +1,8 @@
-// EPUB電子書閱讀器 Service Worker：離線快取（v10 無折痕翻頁版）
+// EPUB電子書閱讀器 Service Worker：離線快取（v11 安全檢測版）
 // 快取名稱改版號後，舊快取會在啟用時自動刪除，手機連線開啟一次即換新版。
 // 第一次連線開啟時把閱讀器檔案存進手機快取，之後斷網也能開。
 // 書、書籤與進度存在 IndexedDB，不經過這裡，也不會上傳到任何伺服器。
-const CACHE = "epub-reader-pwa-v10";
+const CACHE = "epub-reader-pwa-v11";
 const ASSETS = [
   "./",
   "./index.html",
